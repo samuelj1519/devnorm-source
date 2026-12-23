@@ -495,6 +495,7 @@ export async function runVerify(
         testTargets,
         testJobs(),
         opts.progress,
+        { isolateFiles: process.env.DEVNORM_TEST_ISOLATE === "1" },
       ),
     );
 

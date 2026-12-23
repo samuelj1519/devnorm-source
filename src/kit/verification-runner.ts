@@ -89,12 +89,28 @@ export async function runTestGroups(
   files: string[],
   jobs: number,
   progress?: (message: string) => void,
-  reviewed = reviewedSuites,
+  options: {
+    reviewed?: ReadonlyMap<string, string>;
+    isolateFiles?: boolean;
+  } = {},
 ) {
   const start = performance.now();
   const elapsed = () => Math.round(performance.now() - start);
-  const selection = testGroups(files, jobs, cwd, reviewed);
-  const running = new Set(selection.map((group) => group.id));
+  const groups = testGroups(files, jobs, cwd, options.reviewed);
+  // Keep reviewed filters intact and start the first file of each lane together.
+  const selection = options.isolateFiles
+    ? groups
+        .flatMap((group) =>
+          group.files.map((file, index) => ({
+            ...group,
+            index,
+            files: [file],
+            id: group.pattern ? group.id : file,
+          })),
+        )
+        .sort((a, b) => a.index - b.index)
+    : groups;
+  const running = new Set<string>();
   if (!selection.length)
     return {
       id,
@@ -115,37 +131,52 @@ export async function runTestGroups(
     notify(
       `[devnorm] ${id} ${Math.round(elapsed() / 1000)}s running ${[...running].join(", ")}`,
     );
-  announce();
+  async function run(group: (typeof groups)[number]) {
+    const label = options.isolateFiles
+      ? JSON.stringify(group.files[0]) + (group.pattern ? " " + group.id : "")
+      : group.id;
+    running.add(label);
+    if (options.isolateFiles) notify(`[devnorm] ${id} start ${label}`);
+    const before = performance.now();
+    const { exit, detail } = await runCheckedStepAsync(
+      id,
+      [
+        process.execPath,
+        "--no-install",
+        "test",
+        ...group.files,
+        ...(group.pattern ? ["-t", group.pattern] : []),
+      ],
+      cwd,
+    ).catch((error) => ({
+      exit: 1,
+      detail: `test process could not start: ${String(error).slice(0, 500)}`,
+    }));
+    const elapsedMs = Math.round(performance.now() - before);
+    running.delete(label);
+    notify(
+      `[devnorm] ${id} ${label} files=${group.files.length} elapsed=${elapsedMs}ms exit=${exit}`,
+    );
+    return {
+      summary: { id: group.id, files: group.files.length, exit, elapsedMs },
+      detail,
+    };
+  }
+
+  // Reuse free workers without letting completion order change the first failure.
+  const results: Awaited<ReturnType<typeof run>>[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < selection.length) {
+      const index = next++;
+      results[index] = await run(selection[index]!);
+    }
+  }
   const timer = progress && setInterval(announce, 30000);
   try {
-    const results = await Promise.all(
-      selection.map(async (group) => {
-        const before = performance.now();
-        const { exit, detail } = await runCheckedStepAsync(
-          id,
-          [
-            process.execPath,
-            "--no-install",
-            "test",
-            ...group.files,
-            ...(group.pattern ? ["-t", group.pattern] : []),
-          ],
-          cwd,
-        ).catch((error) => ({
-          exit: 1,
-          detail: `test process could not start: ${String(error).slice(0, 500)}`,
-        }));
-        const elapsedMs = Math.round(performance.now() - before);
-        running.delete(group.id);
-        notify(
-          `[devnorm] ${id} ${group.id} files=${group.files.length} elapsed=${elapsedMs}ms exit=${exit}`,
-        );
-        return {
-          summary: { id: group.id, files: group.files.length, exit, elapsedMs },
-          detail,
-        };
-      }),
-    );
+    const workers = groups.map(() => worker());
+    if (!options.isolateFiles) announce();
+    await Promise.all(workers);
     const failures = results.filter((r) => r.summary.exit !== 0);
     return {
       id,

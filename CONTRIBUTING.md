@@ -36,6 +36,14 @@ Run the checks that apply from the source root. For behavior changes, reproduce 
 
 Run a single suite with `bun test ./tests/spec.test.ts` or all suites with `bun run test`. For a timing failure, keep the original log and try `DEVNORM_TEST_JOBS=1 bun run test`. The [test runner](src/kit/verification-runner.ts) uses up to 12 workers. Before changing a partition checksum, compare native test discovery, names and results with every partition and verify fixture isolation. A changed suite runs in full until that comparison succeeds.
 
+To reproduce the [Verify workflow](https://github.com/samuelj1519/devnorm-source/actions/workflows/verify.yml) on a clean branch, use the same base commit as the push or pull request. For a single commit, use `HEAD^`.
+
+```sh
+DEVNORM_TEST_JOBS=5 DEVNORM_TEST_ISOLATE=1 bun run verify --no-cache --guard-base HEAD^
+```
+
+CI runs up to five test processes at once. Each file or reviewed partition starts in a fresh process. Look for a `start` line without a matching `exit` if the 15-minute verification step times out. The periodic list shows which processes are still open. It cannot tell you whether a test is making progress.
+
 ### Preview the distribution
 
 Use a new temporary directory outside the product checkout. This builds a preview with your working changes, without installing skills or Git hooks.

@@ -32,6 +32,10 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - name: Run deterministic verification (Bun-only, range test-guard)
+        timeout-minutes: 15
+        env:
+          DEVNORM_TEST_JOBS: "5"
+          DEVNORM_TEST_ISOLATE: "1"
         run: |
           if [ -z "$BASE_REF" ] || [ "$BASE_REF" = "0000000000000000000000000000000000000000" ]; then
             if ! git rev-parse --verify --quiet 'HEAD^' >/dev/null; then

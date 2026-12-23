@@ -179,19 +179,26 @@ test("partitioned runs preserve native discovery, dynamic titles and every faili
   const reviewed = new Map(files.map((f) => [f, sha256File(join(dir, f))]));
   for (const jobs of [4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     writeFileSync(join(dir, "seen"), "");
-    const result = await runTestGroups(
-      "tests",
-      dir,
-      files,
-      jobs,
-      undefined,
+    const result = await runTestGroups("tests", dir, files, jobs, undefined, {
       reviewed,
-    );
+    });
     expect(result.ok).toBe(false);
     expect(result.groups.length).toBeLessThanOrEqual(jobs);
     expect(result.groups.filter((g) => g.exit !== 0).length).toBeGreaterThan(2);
     expect(seen()).toEqual(reference);
   }
+  writeFileSync(join(dir, "seen"), "");
+  const isolated = await runTestGroups("tests", dir, files, 5, undefined, {
+    reviewed,
+    isolateFiles: true,
+  });
+  expect(isolated.ok).toBe(false);
+  expect(isolated.groups.map((g) => g.id)).toEqual([
+    "task-resume-1",
+    "task-resume-2",
+    ...files.slice(1),
+  ]);
+  expect(seen()).toEqual(reference);
 });
 
 test("the test entrypoint preserves native selectors and nonstandard layouts", () => {
@@ -255,4 +262,65 @@ test("a passing shard cannot hide an unnamed failure from the native runner", as
       expect(result.detail).toContain("unlabelled failure");
     }
   }
+});
+
+test("isolated verification bounds concurrency, reports active files and retains failures in plan order", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dn-isolated-"));
+  roots.push(dir);
+  mkdirSync(join(dir, "tests"));
+  const inputs = ["slow", "fast", "next", "last"].map(
+    (name) => "./tests/" + name + ".test.ts",
+  );
+  for (const [i, file] of inputs.entries())
+    writeFileSync(
+      join(dir, file),
+      `import { test, expect } from "bun:test";
+       import { appendFileSync } from "node:fs";
+       test("isolated-${i}", async () => {
+         appendFileSync("events", "start ${i} " + process.pid + "\\n");
+         if (${i} === 0) await Bun.sleep(300);
+         console.error("private diagnostic");
+         appendFileSync("events", "end ${i} " + process.pid + "\\n");
+         expect(${i}).toBeGreaterThan(1);
+       });`,
+    );
+  const log: string[] = [];
+  const result = await runTestGroups(
+    "tests",
+    dir,
+    inputs,
+    2,
+    (line) => log.push(line),
+    { isolateFiles: true },
+  );
+  expect(result.ok).toBe(false);
+  expect(result.groups.map((g) => g.id)).toEqual(inputs);
+  expect(result.groups.map((g) => g.exit)).toEqual([1, 1, 0, 0]);
+  expect(result.detail).toContain("(fail) isolated-0");
+  expect(result.detail).toContain("(fail) isolated-1");
+  expect(result.detail!.indexOf("isolated-0")).toBeLessThan(
+    result.detail!.indexOf("isolated-1"),
+  );
+  expect(log.slice(0, 2).every((line) => line.includes("start"))).toBe(true);
+  expect(log[2]).toContain("exit=");
+  expect(log.join("\n")).not.toContain("private diagnostic");
+  for (const file of inputs) {
+    const lines = log.filter((line) => line.includes(file));
+    expect(lines[0]).toContain("start");
+    expect(lines.at(-1)).toContain("exit=");
+  }
+  const events = readFileSync(join(dir, "events"), "utf8").trim().split("\n");
+  const pids = new Set<string>();
+  let running = 0;
+  let peak = 0;
+  for (const event of events) {
+    const [kind, , pid] = event.split(" ");
+    pids.add(pid!);
+    running += kind === "start" ? 1 : -1;
+    peak = Math.max(peak, running);
+  }
+  expect(events).toHaveLength(8);
+  expect(pids.size).toBe(4);
+  expect(running).toBe(0);
+  expect(peak).toBeLessThanOrEqual(2);
 });
