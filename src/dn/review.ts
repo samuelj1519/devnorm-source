@@ -1,0 +1,2420 @@
+import {
+  activeTasks,
+  unresolvedScopes,
+  sourceRef,
+  clearanceDetail,
+  clearanceWitness,
+  attachScope,
+  isContributor,
+  linkFindings,
+  reviewHistory,
+  reviewCandidates,
+  reviewHandoffs,
+  type Review,
+  registerTargets,
+  routeRevision,
+} from "./tasks.ts";
+import { randomUUID } from "node:crypto";
+import {
+  closeSync,
+  constants,
+  lstatSync,
+  openSync,
+  readFileSync,
+} from "node:fs";
+import path from "node:path";
+import type { Database } from "bun:sqlite";
+import {
+  getHeadCommit,
+  getHeadTree,
+  getStagedTree,
+  git,
+  gitBuffer,
+  gitOrThrow,
+  readGitBlobs,
+  resolveGitRepoRoot,
+} from "../shared/git.ts";
+import { sha256Bytes } from "../shared/hash.ts";
+import { healthTaskSummary } from "./health-measures.ts";
+import { readPlanSet } from "./plan.ts";
+import {
+  checkRepair,
+  recordRepair,
+  repairHistory,
+  summarizeRepairs,
+  type Repair,
+} from "./repair.ts";
+import {
+  evaluateRouteStrict,
+  registeredCards,
+  specialistCards,
+  type StrictRouteInput,
+  type RouteVerdict,
+} from "./route.ts";
+import { openStateDb, withImmediateTx } from "./state.ts";
+
+export interface DisqualificationRecord {
+  review_id: string;
+  reviewer_session: string;
+  candidate_id: string;
+  candidate_tree: string;
+  candidate_head_sha: string;
+  head_tree: string | null;
+  base_sha: string;
+  task_id: string | null;
+  changed_paths_json: string;
+  patch_ids_json: string;
+  file_blobs_json: string;
+  added_lines_json: string;
+}
+
+const ZERO_OID = "0000000000000000000000000000000000000000";
+const EMPTY_BLOB_OID = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+
+function isBoilerplateAddedLine(trimmed: string): boolean {
+  if (trimmed.length < 12) return true;
+  if (
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("/*") ||
+    trimmed.startsWith("*") ||
+    trimmed.startsWith("--")
+  ) {
+    return true;
+  }
+  if (
+    /^import\b/.test(trimmed) ||
+    /^export\s+\*\s+from\b/.test(trimmed) ||
+    /^export\s+(?:type\s+)?\{[^=]*\}\s+from\b/.test(trimmed) ||
+    /^from\s+\S+\s+import\b/.test(trimmed) ||
+    /^use\s+\S+;/.test(trimmed) ||
+    /^package\s+\S+/.test(trimmed) ||
+    trimmed === '"use strict";' ||
+    trimmed === "'use strict';" ||
+    trimmed === '"use strict"' ||
+    trimmed === "'use strict'"
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function getGitBlobSize(cwd: string, oid: string): number {
+  if (!oid || oid === ZERO_OID || oid === EMPTY_BLOB_OID) return 0;
+  const r = git(["cat-file", "-s", oid], { cwd });
+  if (r.code !== 0) return 0;
+  const n = Number(r.stdout.trim());
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function splitNulPaths(raw: string): string[] {
+  return raw.split("\0").filter(Boolean);
+}
+
+function isGitAncestor(cwd: string, ancestor: string, desc: string): boolean {
+  if (!ancestor || !desc) return false;
+  return (
+    git(["merge-base", "--is-ancestor", ancestor, desc], { cwd }).code === 0
+  );
+}
+
+function resolveDefaultBranchCommit(cwd: string): string | null {
+  for (const ref of ["refs/heads/main", "refs/heads/master"]) {
+    const r = git(["rev-parse", "--verify", `${ref}^{commit}`], { cwd });
+    if (r.code === 0 && r.stdout.trim()) return r.stdout.trim();
+  }
+  return null;
+}
+
+function diffTreePaths(
+  cwd: string,
+  baseRef: string,
+  treeRef: string,
+): string[] {
+  const r = git(
+    [
+      "-c",
+      "core.quotepath=false",
+      "-c",
+      "diff.relative=false",
+      "diff-tree",
+      "-r",
+      "--name-only",
+      "-z",
+      baseRef,
+      treeRef,
+    ],
+    { cwd },
+  );
+  if (r.code !== 0) return [];
+  return splitNulPaths(r.stdout);
+}
+
+function diffTreeFileBlobs(
+  cwd: string,
+  baseRef: string,
+  treeRef: string,
+  clearance = false,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  const r = git(
+    [
+      "-c",
+      "core.quotepath=false",
+      "-c",
+      "diff.relative=false",
+      "diff-tree",
+      "--ignore-submodules=none",
+      "-r",
+      "--raw",
+      "--no-renames",
+      "-z",
+      baseRef,
+      treeRef,
+    ],
+    { cwd },
+  );
+  if (r.code !== 0 && clearance) throw new Error("unreadable-clearance-tree");
+  if (r.code !== 0) return out;
+  const parts = r.stdout.split("\0");
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const meta = parts[i]!;
+    const filePath = parts[i + 1]!;
+    if (!meta || !filePath) continue;
+    const fields = meta.replace(/^:/, "").split(/\s+/);
+    const dstOid = fields[3];
+    const status = fields[4] ?? "";
+    if (
+      dstOid &&
+      (clearance || (dstOid !== ZERO_OID && !status.startsWith("D")))
+    ) {
+      out.set(filePath, dstOid);
+    }
+  }
+  return out;
+}
+
+function collectPatchIdsInRange(
+  cwd: string,
+  baseRef: string,
+  headRef: string,
+): string[] {
+  if (!baseRef || !headRef || baseRef === headRef) return [];
+  const revs = git(["rev-list", `${baseRef}..${headRef}`], { cwd });
+  if (revs.code !== 0) return [];
+  const ids = new Set<string>();
+  // Keep one patch boundary per commit, including combined merge diffs. Split
+  // failed batches down to single commits so a large patch cannot hide siblings.
+  function collect(commits: string[]) {
+    if (!commits.length) return;
+    const patch = git(
+      [
+        "show",
+        "--no-color",
+        ...(commits.length === 1
+          ? ["--format=", commits[0]!]
+          : ["--no-walk=unsorted", "--stdin", "--format=commit %H"]),
+      ],
+      { cwd, input: commits.length === 1 ? "" : commits.join("\n") + "\n" },
+    );
+    const result =
+      patch.code === 0 &&
+      git(["patch-id", "--stable"], { cwd, input: patch.stdout });
+    if (result && result.code === 0) {
+      for (const row of result.stdout.split("\n")) {
+        const id = row.split(" ", 1)[0];
+        if (id && id !== ZERO_OID) ids.add(id);
+      }
+    } else if (commits.length > 1) {
+      const mid = Math.floor(commits.length / 2);
+      collect(commits.slice(0, mid));
+      collect(commits.slice(mid));
+    }
+  }
+  const commits = revs.stdout.split("\n").filter(Boolean);
+  for (let i = 0; i < commits.length; i += 128)
+    collect(commits.slice(i, i + 128));
+  return [...ids].sort();
+}
+
+function* textFingerprints(data: Buffer) {
+  if (data.includes(0)) return;
+  for (const line of data.toString("utf8").split("\n")) {
+    const text = line.trim();
+    if (!isBoilerplateAddedLine(text)) yield sha256Bytes(text).slice(0, 16);
+  }
+}
+
+// Even with core.quotePath=false Git C-quotes control bytes, quotes and
+// backslashes. A literal tab separates the path from optional header data.
+function patchPath(header: string) {
+  const name = header.slice(4).split("\t", 1)[0]!;
+  if (name === "/dev/null") return null;
+  const unquoted = name.startsWith('"')
+    ? name.slice(1, -1).replace(/\\([0-7]{3}|.)/g, (_, s: string) => {
+        if (s.length === 3) return String.fromCharCode(parseInt(s, 8));
+        const index = "abtnvfr".indexOf(s);
+        return index < 0 ? s : String.fromCharCode(7 + index);
+      })
+    : name;
+  if (!unquoted.startsWith("b/")) throw new Error("invalid-patch-path");
+  return unquoted.slice(2);
+}
+
+function extractAddedLineHashesFromUnifiedDiff(
+  unifiedDiff: string,
+): Map<string, Set<string>> {
+  const result = new Map<string, Set<string>>();
+  let currentFile: string | null = null;
+  let hunk = false;
+  for (const rawLine of unifiedDiff.split("\n")) {
+    if (rawLine.startsWith("diff --git ")) {
+      currentFile = null;
+      hunk = false;
+      continue;
+    }
+    if (!hunk && rawLine.startsWith("+++ ")) {
+      currentFile = patchPath(rawLine);
+      continue;
+    }
+    if (rawLine.startsWith("@@ ")) hunk = true;
+    if (currentFile && rawLine.includes("\0")) {
+      result.delete(currentFile);
+      currentFile = null;
+      continue;
+    }
+    if (!hunk || !currentFile || !rawLine.startsWith("+")) continue;
+    const trimmed = rawLine.slice(1).trim();
+    if (isBoilerplateAddedLine(trimmed)) continue;
+    let set = result.get(currentFile);
+    if (!set) {
+      set = new Set();
+      result.set(currentFile, set);
+    }
+    set.add(sha256Bytes(trimmed).slice(0, 16));
+  }
+  return result;
+}
+
+function collectAddedLineHashesForDiff(
+  cwd: string,
+  args: string[],
+): Map<string, Set<string>> {
+  const r = git(
+    [
+      "-c",
+      "core.quotepath=false",
+      "-c",
+      "diff.relative=false",
+      ...args,
+      "-U0",
+      "--text",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
+    ],
+    {
+      cwd,
+    },
+  );
+  if (r.code !== 0 || !r.stdout) return new Map();
+  return extractAddedLineHashesFromUnifiedDiff(r.stdout);
+}
+
+/**
+ * Capture paths, stable patch-ids, non-base file blob SHAs, and non-trivial added-line
+ * fingerprints associated with a review at handoff time so rebase/amend/squash cannot
+ * re-admit the disqualified reviewer while avoiding false positives on unrelated tasks.
+ */
+function collectHandoffFingerprints(
+  cwd: string,
+  baseSha: string,
+  candidateTree: string,
+  candidateHeadSha: string,
+): {
+  changedPaths: string[];
+  patchIds: string[];
+  fileBlobs: Record<string, string[]>;
+  addedLines: Record<string, string[]>;
+} {
+  cwd = resolveGitRepoRoot(cwd) ?? cwd;
+  const paths = new Set<string>();
+  const patchIdSet = new Set<string>();
+  const blobMap = new Map<string, Set<string>>();
+  const lineMap = new Map<string, Set<string>>();
+
+  function add(map: Map<string, Set<string>>, file: string, item: string) {
+    if (!map.has(file)) map.set(file, new Set());
+    map.get(file)!.add(item);
+  }
+  function addBlob(file: string, oid: string) {
+    if (oid && oid !== ZERO_OID) add(blobMap, file, oid);
+  }
+  function mergeLines(args: string[]) {
+    for (const [file, hashes] of collectAddedLineHashesForDiff(cwd, args))
+      for (const h of hashes) add(lineMap, file, h);
+  }
+  function addDelta(base: string, tree: string) {
+    for (const p of diffTreePaths(cwd, base, tree)) paths.add(p);
+    for (const [p, oid] of diffTreeFileBlobs(cwd, base, tree)) addBlob(p, oid);
+    mergeLines(["diff-tree", "-p", base, tree]);
+  }
+  function addPatches(base: string, head: string) {
+    for (const id of collectPatchIdsInRange(cwd, base, head))
+      patchIdSet.add(id);
+  }
+
+  let diffBase = baseSha;
+  if (diffBase === candidateHeadSha) {
+    const parent = git(["rev-parse", "--verify", `${candidateHeadSha}^`], {
+      cwd,
+    });
+    if (parent.code === 0 && parent.stdout.trim()) {
+      diffBase = parent.stdout.trim();
+    }
+  }
+  const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"], {
+    cwd,
+  });
+  const hasDelta =
+    git(["diff", "--quiet", candidateTree, "--"], { cwd }).code === 1 ||
+    untracked.stdout.length > 0;
+  if (diffBase && !hasDelta) {
+    addDelta(diffBase, candidateTree);
+    addPatches(diffBase, candidateHeadSha);
+  }
+  const headCommitRes = git(["rev-parse", "--verify", "HEAD^{commit}"], {
+    cwd,
+  });
+  const headCommit =
+    headCommitRes.code === 0 ? headCommitRes.stdout.trim() : "";
+  const headTreeRes = git(["rev-parse", "--verify", "HEAD^{tree}"], { cwd });
+  if (headTreeRes.code === 0 && headTreeRes.stdout.trim()) {
+    const headTree = headTreeRes.stdout.trim();
+    if (headTree !== candidateTree) addDelta(candidateTree, headTree);
+  }
+  if (
+    candidateHeadSha &&
+    headCommit &&
+    headCommit !== candidateHeadSha &&
+    isGitAncestor(cwd, candidateHeadSha, headCommit)
+  ) {
+    addPatches(candidateHeadSha, headCommit);
+  }
+
+  const newFiles = new Set(splitNulPaths(untracked.stdout));
+  const edited = new Set(newFiles);
+  for (const args of [
+    ["diff", "--no-relative", "--cached", candidateTree, "--name-only", "-z"],
+    ["diff", "--no-relative", "--name-only", "-z"],
+  ]) {
+    const r = git(args, { cwd });
+    if (r.code === 0) for (const p of splitNulPaths(r.stdout)) edited.add(p);
+  }
+  // Keep Git filters and mode handling. Path arguments are literal, even with
+  // tabs, newlines or pathspec metacharacters. Split on errors to isolate files.
+  function record(files: string[]) {
+    const read = (...args: string[]) =>
+      git(["--literal-pathspecs", ...args, "--", ...files], { cwd });
+    const base = read("ls-tree", "-z", candidateTree);
+    const index = read("ls-files", "--stage", "-z");
+    const regular = files.filter((f) => {
+      try {
+        return lstatSync(path.join(cwd, f)).isFile();
+      } catch {
+        return false;
+      }
+    });
+    const work = regular.length
+      ? git(["hash-object", "--", ...regular.map((f) => path.join(cwd, f))], {
+          cwd,
+        })
+      : null;
+    if (files.length > 1 && (base.code || index.code || work?.code)) {
+      const mid = Math.floor(files.length / 2);
+      record(files.slice(0, mid));
+      record(files.slice(mid));
+      return;
+    }
+    const originals = new Map<string, string>();
+    for (const line of splitNulPaths(base.stdout)) {
+      const tab = line.indexOf("\t");
+      originals.set(line.slice(tab + 1), line.slice(0, tab).split(" ")[2]!);
+    }
+    for (const line of splitNulPaths(index.stdout)) {
+      const tab = line.indexOf("\t"),
+        file = line.slice(tab + 1);
+      const [, oid, stage] = line.slice(0, tab).split(" ");
+      if (
+        stage === "0" &&
+        edited.has(file) &&
+        oid &&
+        oid !== originals.get(file)
+      )
+        addBlob(file, oid);
+    }
+    if (work?.code === 0) {
+      const hashes = work.stdout.trim().split("\n");
+      regular.forEach((file, i) => {
+        const oid = hashes[i];
+        if (!oid || oid === originals.get(file)) return;
+        addBlob(file, oid);
+        // git diff cannot see an untracked file. Keep the same line
+        // fingerprints without creating a Git object or following links.
+        if (newFiles.has(file)) {
+          const fd = openSync(
+            path.join(cwd, file),
+            constants.O_RDONLY | constants.O_NOFOLLOW,
+          );
+          try {
+            for (const hash of textFingerprints(readFileSync(fd)))
+              add(lineMap, file, hash);
+          } finally {
+            closeSync(fd);
+          }
+        }
+      });
+    }
+  }
+  const files = [...edited];
+  for (const file of files) paths.add(file);
+  for (let i = 0; i < files.length; i += 128) record(files.slice(i, i + 128));
+  mergeLines(["diff", "--cached", candidateTree]);
+  mergeLines(["diff"]);
+  const sorted = (map: Map<string, Set<string>>) =>
+    Object.fromEntries(
+      [...map].map(([file, values]) => [file, [...values].sort()]),
+    );
+  return {
+    changedPaths: [...paths].sort(),
+    patchIds: [...patchIdSet].sort(),
+    fileBlobs: sorted(blobMap),
+    addedLines: sorted(lineMap),
+  };
+}
+
+/**
+ * Evaluate whether `reviewerSession` is disqualified for the candidate (including successor
+ * commits, rebased/amended/squashed rewrites, or same-task re-opens after reviewer code entered
+ * the candidate), while preserving eligibility for unrelated tasks even on overlapping filenames
+ * and tasks started after the handed-off work merged.
+ */
+export function findDisqualifyingHandoff(opts: {
+  cwd: string;
+  reviewerSession: string;
+  candidateId: string;
+  candidateTree: string;
+  candidateHeadSha: string;
+  baseSha: string;
+  baseExplicit: boolean;
+  taskId?: string | null | undefined;
+  disqualifications: DisqualificationRecord[];
+}): DisqualificationRecord | null {
+  const reviewer = opts.reviewerSession.trim();
+  const defaultBranch = resolveDefaultBranchCommit(opts.cwd);
+  function byBase<T>(load: (base: string) => T) {
+    const cache = new Map<string, T>();
+    return (base: string) => {
+      if (!cache.has(base)) cache.set(base, load(base));
+      return cache.get(base)!;
+    };
+  }
+  const getNewPaths = byBase(
+    (base) => new Set(diffTreePaths(opts.cwd, base, opts.candidateTree)),
+  );
+  const getNewBlobs = byBase((base) =>
+    diffTreeFileBlobs(opts.cwd, base, opts.candidateTree),
+  );
+  const getNewPatchIds = byBase(
+    (base) =>
+      new Set(collectPatchIdsInRange(opts.cwd, base, opts.candidateHeadSha)),
+  );
+  const getNewAddedLines = byBase((base) =>
+    collectAddedLineHashesForDiff(opts.cwd, [
+      "diff-tree",
+      "-p",
+      base,
+      opts.candidateTree,
+    ]),
+  );
+
+  function decode(raw: string): unknown {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  function list(raw: string): string[] {
+    const parsed = decode(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string")
+      : [];
+  }
+  function index(raw: string): Record<string, string[]> {
+    const parsed = decode(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, string[]>)
+      : {};
+  }
+
+  for (const d of opts.disqualifications) {
+    if (d.reviewer_session !== reviewer) continue;
+
+    // Rule 1: exact same candidate ID or candidate tree
+    if (
+      d.candidate_id === opts.candidateId ||
+      d.candidate_tree === opts.candidateTree
+    ) {
+      return d;
+    }
+
+    // Rule 2: explicit same task ID
+    if (opts.taskId && d.task_id && d.task_id === opts.taskId) {
+      return d;
+    }
+
+    // Determine real exclusion base (never let implicit `baseSha === candidateHeadSha` mask lineage)
+    let exclBase: string | null = null;
+    if (opts.baseExplicit) {
+      exclBase = opts.baseSha;
+    } else if (
+      d.base_sha &&
+      d.base_sha !== d.candidate_head_sha &&
+      isGitAncestor(opts.cwd, d.base_sha, opts.candidateHeadSha)
+    ) {
+      exclBase = d.base_sha;
+    } else if (
+      defaultBranch &&
+      defaultBranch !== opts.candidateHeadSha &&
+      isGitAncestor(opts.cwd, defaultBranch, opts.candidateHeadSha)
+    ) {
+      exclBase = defaultBranch;
+    }
+
+    // A staged candidate need not be part of its HEAD. Only the committed
+    // tree can use commit ancestry as evidence of inclusion or exclusion.
+    const committed = !d.head_tree || d.head_tree === d.candidate_tree;
+    if (
+      committed &&
+      d.candidate_head_sha &&
+      isGitAncestor(opts.cwd, d.candidate_head_sha, opts.candidateHeadSha)
+    ) {
+      const alreadyMergedIntoBase =
+        exclBase !== null &&
+        isGitAncestor(opts.cwd, d.candidate_head_sha, exclBase);
+      if (!alreadyMergedIntoBase) {
+        return d;
+      }
+    }
+
+    // Rule 4: Rebase/amend/squash content fingerprint matching (patch-id, non-base file blobs,
+    // and non-trivial added-line hashes). Works across rebase onto advanced main AND avoids
+    // false positives when two unrelated tasks modify different parts of the same filename.
+    let diffBase = exclBase;
+    if (!diffBase) {
+      const parent = git(
+        ["rev-parse", "--verify", `${opts.candidateHeadSha}^`],
+        { cwd: opts.cwd },
+      );
+      if (parent.code === 0 && parent.stdout.trim()) {
+        diffBase = parent.stdout.trim();
+      }
+    }
+    if (!diffBase) continue;
+
+    const alreadyMergedIntoBase =
+      committed &&
+      Boolean(d.candidate_head_sha) &&
+      isGitAncestor(opts.cwd, d.candidate_head_sha, diffBase);
+    if (alreadyMergedIntoBase) continue;
+
+    const oldPatchIds = list(d.patch_ids_json);
+    const oldFileBlobs = index(d.file_blobs_json);
+    const oldAddedLines = index(d.added_lines_json);
+    const oldPaths = list(d.changed_paths_json);
+
+    const hasContentFingerprints =
+      oldPatchIds.length > 0 ||
+      Object.keys(oldFileBlobs).length > 0 ||
+      Object.keys(oldAddedLines).length > 0;
+
+    if (hasContentFingerprints) {
+      if (opts.taskId && d.task_id && opts.taskId !== d.task_id) {
+        // A shared file, utility fragment or import in an unrelated task is not evidence of authorship.
+        continue;
+      }
+      if (oldPatchIds.length > 0) {
+        const newPatchIds = getNewPatchIds(diffBase);
+        if (oldPatchIds.some((id) => newPatchIds.has(id))) {
+          return d;
+        }
+      }
+      if (Object.keys(oldFileBlobs).length > 0) {
+        const newBlobs = getNewBlobs(diffBase);
+        const oldAllBlobs = new Set<string>();
+        for (const [p, oldOids] of Object.entries(oldFileBlobs)) {
+          if (!Array.isArray(oldOids)) continue;
+          const newOid = newBlobs.get(p);
+          if (newOid && newOid !== EMPTY_BLOB_OID && oldOids.includes(newOid)) {
+            return d;
+          }
+          for (const oid of oldOids) {
+            if (oid && oid !== ZERO_OID && oid !== EMPTY_BLOB_OID) {
+              oldAllBlobs.add(oid);
+            }
+          }
+        }
+        // Cross-path blob match: catches renamed + squashed reviewer modules (`R.ts -> calculation.ts`)
+        if (oldAllBlobs.size > 0) {
+          for (const newOid of newBlobs.values()) {
+            if (
+              oldAllBlobs.has(newOid) &&
+              getGitBlobSize(opts.cwd, newOid) >= 24
+            ) {
+              return d;
+            }
+          }
+        }
+      }
+      if (Object.keys(oldAddedLines).length > 0) {
+        const newLines = getNewAddedLines(diffBase);
+        // Same-path match first: catches single-line reviewer edits preserved in the same file
+        // across squashes (boilerplate imports/comments are already excluded by isBoilerplateAddedLine).
+        for (const [p, oldHashes] of Object.entries(oldAddedLines)) {
+          const newSet = newLines.get(p);
+          if (
+            newSet &&
+            Array.isArray(oldHashes) &&
+            oldHashes.some((h) => newSet.has(h))
+          ) {
+            return d;
+          }
+        }
+        // Cross-path match: catches reviewer code moved/renamed into another file + squashed.
+        const oldUniqueLines = new Set<string>();
+        for (const hashes of Object.values(oldAddedLines)) {
+          if (Array.isArray(hashes)) {
+            for (const h of hashes) oldUniqueLines.add(h);
+          }
+        }
+        const newUniqueLines = new Set<string>();
+        for (const set of newLines.values()) {
+          for (const h of set) newUniqueLines.add(h);
+        }
+        let crossPathHits = 0;
+        for (const h of oldUniqueLines) {
+          if (newUniqueLines.has(h)) crossPathHits++;
+        }
+        const requiredHits = oldUniqueLines.size >= 2 ? 2 : 1;
+        if (oldUniqueLines.size > 0 && crossPathHits >= requiredHits) {
+          return d;
+        }
+      }
+    } else if (
+      oldPaths.length > 0 &&
+      (d.base_sha === diffBase ||
+        (Boolean(d.base_sha) &&
+          d.base_sha === d.candidate_head_sha &&
+          isGitAncestor(opts.cwd, diffBase, d.candidate_head_sha))) &&
+      !(opts.taskId && d.task_id && opts.taskId !== d.task_id)
+    ) {
+      // Legacy pre-R4 disqualification rows without content fingerprints
+      const newPaths = getNewPaths(diffBase);
+      if (oldPaths.some((p) => newPaths.has(p))) {
+        return d;
+      }
+    }
+  }
+  return null;
+}
+
+export function loadDisqualificationsForReviewer(
+  db: Database,
+  reviewer: string,
+): DisqualificationRecord[] {
+  return db
+    .query(`SELECT * FROM (${reviewHandoffs}) WHERE reviewer_session=?1`)
+    .all(reviewer) as DisqualificationRecord[];
+}
+
+interface ReviewContext {
+  contributorTasks: ReadonlySet<string>;
+  treeAuthors: ReadonlySet<string>;
+  includesUnbound: (id: string, tree: string) => boolean;
+  candidateHeadSha: string;
+  candidateTree: string;
+  baseSha: string | null;
+}
+
+// A later candidate can reinstate work absent from the verified replacement.
+// Compare changes since that snapshot, not the entire pre-clearance history.
+function restoresClearedWork(
+  db: Database,
+  cwd: string,
+  task: string,
+  person: string,
+  cleared: string,
+  current: string,
+) {
+  const sources = db
+    .query(
+      `SELECT staged_tree AS tree,'{}' AS blobs,'{}' AS lines,'[]' AS paths,0 AS limited FROM (${reviewCandidates})
+      WHERE task_id=?1 AND author_session=?2
+     UNION SELECT candidate_tree,file_blobs_json,added_lines_json,changed_paths_json,
+       patch_ids_json='[]' AND changed_paths_json!='[]'
+       FROM (${reviewHandoffs})
+      WHERE task_id=?1 AND reviewer_session=?2`,
+    )
+    .all(task, person) as {
+    tree: string;
+    blobs: string;
+    lines: string;
+    paths: string;
+    limited: number;
+  }[];
+  try {
+    const changed = diffTreeFileBlobs(cwd, cleared, current, true);
+    const additions = (to: string) =>
+      extractAddedLineHashesFromUnifiedDiff(
+        gitOrThrow(
+          [
+            "-c",
+            "core.quotepath=false",
+            "diff",
+            "--no-relative",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+            "-U0",
+            "--text",
+            cleared,
+            to,
+            "--",
+          ],
+          { cwd },
+        ),
+      );
+    let currentLines: Set<string> | undefined;
+    // A deletion belongs to its path. Within this task identical file
+    // content can move, regardless of its length.
+    const restored = new Set(changed.values());
+    restored.delete(ZERO_OID);
+    for (const source of sources) {
+      if (source.tree === current) return true;
+      const paths = new Set<string>(JSON.parse(source.paths));
+      // A verification of removal covers those exact entries. Further edits
+      // there need a fresh witness even when the restored blob has changed.
+      for (const file of paths) if (changed.has(file)) return true;
+      const previous = diffTreeFileBlobs(cwd, cleared, source.tree, true);
+      for (const [file, oid] of previous) {
+        if (source.limited && !paths.has(file)) continue;
+        if (changed.has(file) || restored.has(oid)) return true;
+      }
+      const recorded = JSON.parse(source.blobs) as Record<string, string[]>;
+      for (const oids of Object.values(recorded)) {
+        if (oids.some((oid) => restored.has(oid))) return true;
+      }
+      if (!restored.size) continue;
+      currentLines ??= new Set(
+        Array.from(additions(current).values()).flatMap((lines) => [...lines]),
+      );
+      if (!currentLines.size) continue;
+      const known = JSON.parse(source.lines) as Record<string, string[]>;
+      for (const hashes of Object.values(known))
+        for (const hash of hashes) if (currentLines.has(hash)) return true;
+      // Older handoffs may have recorded only a hash before the first add.
+      const missing = Object.entries(recorded).flatMap(([file, oids]) =>
+        known[file]?.length ? [] : oids,
+      );
+      if (missing.length) {
+        for (const blob of readGitBlobs(cwd, missing).values())
+          for (const hash of textFingerprints(blob))
+            if (currentLines.has(hash)) return true;
+      }
+      for (const [file, hashes] of additions(source.tree)) {
+        if (source.limited && !paths.has(file)) continue;
+        for (const hash of hashes) if (currentLines.has(hash)) return true;
+      }
+    }
+    return false;
+  } catch {
+    // Missing source objects cannot establish independence for inherited evidence.
+    return true;
+  }
+}
+
+function reviewerStatus(
+  db: Database,
+  scope: ReviewContext,
+  opts: Omit<
+    Parameters<typeof findDisqualifyingHandoff>[0],
+    "disqualifications"
+  >,
+  witnessOnly = false,
+): "author" | DisqualificationRecord | null {
+  const {
+    taskId: task = null,
+    candidateId: candidate,
+    reviewerSession: person,
+  } = opts;
+  const witness = !witnessOnly && clearanceWitness(db, task, candidate, person);
+  // Recheck the independent witness against this delivery, without a chain of waivers.
+  const cleared =
+    !!witness &&
+    !reviewerStatus(db, scope, { ...opts, reviewerSession: witness }, true) &&
+    !(
+      task &&
+      opts.candidateTree !== scope.candidateTree &&
+      restoresClearedWork(
+        db,
+        opts.cwd,
+        task,
+        person,
+        opts.candidateTree,
+        scope.candidateTree,
+      )
+    );
+  if (
+    scope.treeAuthors.has(person) ||
+    [task, ...scope.contributorTasks].some((id) =>
+      isContributor(db, id, candidate, person, cleared && id === task),
+    )
+  )
+    return "author";
+  const rows = loadDisqualificationsForReviewer(db, person);
+  const disqualifications = cleared
+    ? rows.filter((d) => d.task_id !== task)
+    : rows;
+  // A joint task stays in scope even when a rewrite broke Git ancestry
+  // or the approval being inherited predates the contribution.
+  const related = disqualifications.find((row) =>
+    row.task_id
+      ? scope.contributorTasks.has(row.task_id)
+      : scope.includesUnbound(row.candidate_id, row.candidate_tree),
+  );
+  if (related) return related;
+  if (!disqualifications.length) return null;
+  const direct = findDisqualifyingHandoff({ ...opts, disqualifications });
+  if (
+    direct ||
+    (scope.candidateHeadSha === opts.candidateHeadSha &&
+      scope.candidateTree === opts.candidateTree)
+  )
+    return direct;
+  // A reviewer or witness can have contributed after the original signature,
+  // even when the new contribution never acquired a task ID.
+  return findDisqualifyingHandoff({
+    ...opts,
+    candidateHeadSha: scope.candidateHeadSha,
+    candidateTree: scope.candidateTree,
+    baseSha: scope.baseSha ?? scope.candidateHeadSha,
+    baseExplicit: scope.baseSha !== null,
+    disqualifications,
+  });
+}
+
+export function pinCandidate(opts: {
+  cwd: string;
+  authorSession: string;
+  taskId?: string | undefined;
+  stateDir?: string | undefined;
+}) {
+  if (!opts.authorSession.trim()) {
+    return {
+      ok: false as const,
+      error: "author-session-required",
+      candidateId: undefined,
+    };
+  }
+  const headSha = getHeadCommit(opts.cwd);
+  const headTree = getHeadTree(opts.cwd);
+  const stagedTree = getStagedTree(opts.cwd);
+  const taskId = opts.taskId?.trim() || null;
+  let id = sha256Bytes(
+    `${headSha}:${stagedTree}:${opts.authorSession.trim()}`,
+  ).slice(0, 16);
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    const txRes = withImmediateTx(db, () => {
+      const lookup = () =>
+        db
+          .query("SELECT task_id, created_at FROM candidates WHERE id=?")
+          .get(id) as { task_id: string | null; created_at: string } | null;
+      const active = activeTasks(db, opts.cwd);
+      const detached = unresolvedScopes(db, opts.cwd);
+      let existing = lookup();
+      if (!taskId && detached.length)
+        return {
+          ok: false as const,
+          error: "task-reattachment-required: pin --task with original ID",
+          tasks: detached,
+          candidateId: undefined,
+        };
+      if (
+        taskId &&
+        existing?.task_id &&
+        taskId !== existing.task_id &&
+        active.includes(taskId) &&
+        active.includes(existing.task_id)
+      ) {
+        id = sha256Bytes(id + ":" + taskId).slice(0, 16);
+        existing = lookup();
+      }
+      if (existing?.task_id && taskId && existing.task_id !== taskId) {
+        return {
+          ok: false as const,
+          error: "candidate-task-conflict",
+          candidateId: id,
+          existingTaskId: existing.task_id,
+          requestedTaskId: taskId,
+        };
+      }
+      if (!existing?.task_id && !taskId && active.length > 1)
+        return {
+          ok: false as const,
+          error: "ambiguous-task",
+          tasks: active,
+          candidateId: undefined,
+        };
+      const effectiveTaskId = taskId ?? existing?.task_id ?? active[0] ?? null;
+      if (
+        effectiveTaskId &&
+        db
+          .query("SELECT 1 FROM task_routes WHERE task_id=? AND tier='formal'")
+          .get(effectiveTaskId)
+      ) {
+        if (
+          db
+            .query(
+              "SELECT 1 FROM task_targets WHERE task_id=? GROUP BY task_id HAVING count(receipt)=count(*)",
+            )
+            .get(effectiveTaskId) &&
+          !existing
+        )
+          return {
+            ok: false as const,
+            error: "task-completed-use-new-id",
+            candidateId: undefined,
+          };
+        attachScope(db, opts.cwd, effectiveTaskId);
+        registerTargets(db, opts.cwd, effectiveTaskId);
+      }
+      if (effectiveTaskId && !existing)
+        db.query(
+          "INSERT OR IGNORE INTO candidate_lineage SELECT ?,id FROM candidates WHERE task_id=? ORDER BY rowid DESC LIMIT 1",
+        ).run(id, effectiveTaskId);
+      const createdAt = existing?.created_at ?? new Date().toISOString();
+      db.query(
+        `INSERT INTO candidates (id, head_sha, head_tree, staged_tree, author_session, task_id, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(id) DO UPDATE SET
+           head_sha = excluded.head_sha,
+           head_tree = excluded.head_tree,
+           staged_tree = excluded.staged_tree,
+           author_session = excluded.author_session,
+           task_id = COALESCE(candidates.task_id, excluded.task_id)`,
+      ).run(
+        id,
+        headSha,
+        headTree,
+        stagedTree,
+        opts.authorSession.trim(),
+        effectiveTaskId,
+        createdAt,
+      );
+      return {
+        ok: true as const,
+        candidateId: id,
+        headSha,
+        headTree,
+        stagedTree,
+        authorSession: opts.authorSession.trim(),
+        taskId: effectiveTaskId,
+      };
+    });
+    return txRes;
+  } finally {
+    db.close();
+  }
+}
+
+export function openReview(opts: {
+  cwd: string;
+  candidateId: string;
+  reviewerSession: string;
+  baseSha?: string | undefined;
+  taskId?: string | undefined;
+  stateDir?: string | undefined;
+}) {
+  const reviewer = opts.reviewerSession.trim();
+  if (!reviewer) return { ok: false, error: "reviewer-session-required" };
+
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => {
+      const cand = db
+        .query(
+          `SELECT id, head_sha, head_tree, staged_tree, author_session, task_id FROM candidates WHERE id = ?1`,
+        )
+        .get(opts.candidateId) as {
+        id: string;
+        head_sha: string;
+        head_tree: string;
+        staged_tree: string;
+        author_session: string;
+        task_id: string | null;
+      } | null;
+      if (!cand) return { ok: false, error: "candidate-not-found" };
+
+      // Hard non-author enforcement (C-Review-Identity)
+      if (cand.author_session === reviewer) {
+        return {
+          ok: false,
+          error: "author-cannot-self-review",
+          authorSession: cand.author_session,
+          reviewerSession: reviewer,
+        };
+      }
+
+      const baseExplicit = opts.baseSha !== undefined ? 1 : 0;
+      let baseSha = cand.head_sha;
+      if (opts.baseSha !== undefined) {
+        const trimmedBase = opts.baseSha.trim();
+        if (!trimmedBase) {
+          return {
+            ok: false,
+            error: "invalid-base-ref",
+            baseSha: opts.baseSha,
+          };
+        }
+        const resolvedBase = git(
+          ["rev-parse", "--verify", `${trimmedBase}^{commit}`],
+          { cwd: opts.cwd },
+        );
+        if (resolvedBase.code !== 0 || !resolvedBase.stdout.trim()) {
+          return {
+            ok: false,
+            error: "invalid-base-ref",
+            baseSha: opts.baseSha,
+            detail: resolvedBase.stderr.trim(),
+          };
+        }
+        baseSha = resolvedBase.stdout.trim();
+      }
+
+      if (opts.taskId && cand.task_id && opts.taskId.trim() !== cand.task_id)
+        return { ok: false, error: "candidate-task-conflict" };
+      const effectiveTaskId = opts.taskId?.trim() || cand.task_id || null;
+      const scope = reviewScope(db, {
+        cwd: opts.cwd,
+        candidateHeadSha: cand.head_sha,
+        candidateTree: cand.staged_tree,
+        baseSha: baseExplicit ? baseSha : null,
+        explicitTaskId: effectiveTaskId ?? undefined,
+      });
+      const disqualified = reviewerStatus(db, scope, {
+        cwd: opts.cwd,
+        reviewerSession: reviewer,
+        candidateId: cand.id,
+        candidateTree: cand.staged_tree,
+        candidateHeadSha: cand.head_sha,
+        baseSha,
+        baseExplicit: baseExplicit === 1,
+        taskId: effectiveTaskId,
+      });
+      if (disqualified === "author")
+        return { ok: false, error: "author-cannot-self-review" };
+      if (disqualified) {
+        return {
+          ok: false,
+          error: "reviewer-disqualified-for-candidate",
+          priorDisqualifiedReviewId: disqualified.review_id,
+          reviewerSession: reviewer,
+        };
+      }
+
+      const reviewId = `rev-${randomUUID().slice(0, 8)}`;
+      const now = new Date().toISOString();
+      {
+        db.query(
+          `INSERT INTO reviews (id, candidate_id, base_sha, candidate_tree, author_session, reviewer_session, status, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'open', ?7)`,
+        ).run(
+          reviewId,
+          cand.id,
+          baseSha,
+          cand.staged_tree,
+          cand.author_session,
+          reviewer,
+          now,
+        );
+        db.query(
+          `INSERT INTO review_meta (review_id, candidate_head_sha, base_explicit, task_id,route_revision)
+         VALUES (?1, ?2, ?3, ?4,?5)`,
+        ).run(
+          reviewId,
+          cand.head_sha,
+          baseExplicit,
+          effectiveTaskId,
+          routeRevision(db, effectiveTaskId),
+        );
+        db.query(
+          `INSERT INTO review_events (review_id, event_type, actor_session, verdict, detail, created_at)
+         VALUES (?1, 'open', ?2, NULL, ?3, ?4)`,
+        ).run(reviewId, reviewer, `base=${baseSha} head=${cand.head_sha}`, now);
+      }
+      return {
+        ok: true,
+        reviewId,
+        candidateId: cand.id,
+        baseSha,
+        candidateTree: cand.staged_tree,
+        authorSession: cand.author_session,
+        reviewerSession: reviewer,
+        taskId: effectiveTaskId,
+        status: "open",
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Disqualify reviewer if reviewer-authored code or test assertions entered the candidate (Section 2.5).
+ * Never overwrites an already-signed FAIL verdict: instead preserves the immutable FAIL row while
+ * STILL recording the reviewer disqualification for successor revisions.
+ */
+export function handoffReview(opts: {
+  cwd: string;
+  reviewId: string;
+  reason: string;
+  preserveFail?: boolean | undefined;
+  paths?: string[] | undefined;
+  stateDir?: string | undefined;
+}) {
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => handoffInTransaction(db, opts));
+  } finally {
+    db.close();
+  }
+}
+function handoffInTransaction(
+  db: Database,
+  opts: Parameters<typeof handoffReview>[0],
+) {
+  const row = db
+    .query(
+      `SELECT r.id, r.candidate_id, r.base_sha, r.candidate_tree, r.reviewer_session,
+                r.status, r.verdict,
+                COALESCE(m.candidate_head_sha, c.head_sha, '') AS candidate_head_sha,
+                COALESCE(m.task_id, c.task_id) AS task_id
+         FROM reviews r
+         LEFT JOIN review_meta m ON m.review_id = r.id
+         LEFT JOIN candidates c ON c.id = r.candidate_id
+         WHERE r.id = ?1`,
+    )
+    .get(opts.reviewId) as {
+    id: string;
+    candidate_id: string;
+    base_sha: string;
+    candidate_tree: string;
+    reviewer_session: string;
+    status: string;
+    verdict: string | null;
+    candidate_head_sha: string;
+    task_id: string | null;
+  } | null;
+  if (!row) return { ok: false, error: "review-not-found" };
+  const reason = opts.reason.trim() || "reviewer-edits-entered-candidate";
+  const fp = collectHandoffFingerprints(
+    opts.cwd,
+    row.base_sha,
+    row.candidate_tree,
+    row.candidate_head_sha,
+  );
+  if (opts.paths) {
+    if (
+      !opts.paths.length ||
+      opts.paths.some((p) => !fp.changedPaths.includes(p))
+    )
+      return { ok: false, error: "unknown-contribution-path" };
+    fp.changedPaths = opts.paths;
+    fp.fileBlobs = Object.fromEntries(
+      Object.entries(fp.fileBlobs).filter(([p]) => opts.paths!.includes(p)),
+    );
+    fp.addedLines = Object.fromEntries(
+      Object.entries(fp.addedLines).filter(([p]) => opts.paths!.includes(p)),
+    );
+    fp.patchIds = [];
+  }
+  const now = new Date().toISOString();
+  const isSignedFail = row.status === "signed" && row.verdict === "FAIL";
+  {
+    if (!isSignedFail) {
+      db.query(
+        `UPDATE reviews SET status = 'handoff_required', verdict = NULL, disqualified_reason = ?2, updated_at = ?3 WHERE id = ?1`,
+      ).run(opts.reviewId, reason, now);
+    }
+    db.query(
+      `INSERT INTO review_disqualifications
+           (review_id, reviewer_session, candidate_id, candidate_tree, candidate_head_sha, base_sha, task_id,
+            changed_paths_json, patch_ids_json, file_blobs_json, added_lines_json, reason, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`,
+    ).run(
+      row.id,
+      row.reviewer_session,
+      row.candidate_id,
+      row.candidate_tree,
+      row.candidate_head_sha,
+      row.base_sha,
+      row.task_id,
+      JSON.stringify(fp.changedPaths),
+      JSON.stringify(fp.patchIds),
+      JSON.stringify(fp.fileBlobs),
+      JSON.stringify(fp.addedLines),
+      reason,
+      now,
+    );
+    db.query(
+      `INSERT INTO review_events (review_id, event_type, actor_session, verdict, detail, created_at)
+         VALUES (?1, 'handoff', ?2, ?3, ?4, ?5)`,
+    ).run(
+      row.id,
+      row.reviewer_session,
+      isSignedFail ? "FAIL" : null,
+      reason,
+      now,
+    );
+  }
+  if (isSignedFail) {
+    if (opts.preserveFail) {
+      return {
+        ok: true,
+        reviewId: row.id,
+        status: "signed",
+        verdict: "FAIL",
+        preservedVerdict: "FAIL",
+        disqualified: true,
+        changedPaths: fp.changedPaths,
+        next: "Preserved signed FAIL verdict and recorded reviewer disqualification; assign a new independent non-author reviewer for the updated candidate.",
+      };
+    }
+    return {
+      ok: false,
+      error: "cannot-overwrite-signed-fail",
+      reviewId: row.id,
+      preservedVerdict: "FAIL",
+      disqualified: true,
+      changedPaths: fp.changedPaths,
+      detail:
+        "Preserved signed FAIL verdict on this review while recording reviewer disqualification for successor revisions.",
+    };
+  }
+  return {
+    ok: true,
+    reviewId: opts.reviewId,
+    status: "handoff_required",
+    disqualified: true,
+    changedPaths: fp.changedPaths,
+    next: "Assign a new independent non-author reviewer for the updated candidate.",
+  };
+}
+
+// Raw tree pairs have a newline header even when the delta is empty.
+// The metadata and the literal file name each end with a NUL.
+function treeChanges(cwd: string, pairs: string[], paths: string[] = []) {
+  const diff = gitBuffer(
+    [
+      "--literal-pathspecs",
+      "diff-tree",
+      "--stdin",
+      "-r",
+      "-z",
+      "--raw",
+      "--no-abbrev",
+      "--no-relative",
+      "--no-renames",
+      "--ignore-submodules=none",
+      "--",
+      ...paths,
+    ],
+    { cwd, input: Buffer.from(pairs.join("\n") + "\n") },
+  );
+  const rows = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+    .decode(diff)
+    .split("\0");
+  let offset = 0;
+  const deltas = pairs.map((pair) => {
+    if (!rows[offset]?.startsWith(pair + "\n"))
+      throw new Error("missing-tree-pair");
+    rows[offset] = rows[offset]!.slice(pair.length + 1);
+    const changes = new Map<string, string>();
+    while (rows[offset]?.startsWith(":")) {
+      const fields = rows[offset++]!.split(" ");
+      const file = rows[offset++];
+      if (fields.length !== 5 || !file) throw new Error("invalid-tree-change");
+      changes.set(file, fields[1] + " " + fields[3]);
+    }
+    return changes;
+  });
+  if (offset !== rows.length - 1 || rows[offset] !== "")
+    throw new Error("unexpected-diff-tree-output");
+  return deltas;
+}
+
+// Batch the common case of many old additions and edits already on the base.
+// Only exact positive matches skip the ordinary check. Deletions fall through.
+function alreadyOnBase(
+  cwd: string,
+  base: string,
+  sources: { id: string; head_tree: string; staged_tree: string }[],
+) {
+  const matched = new Set<string>();
+  if (sources.length < 2) return matched;
+  try {
+    const entries = treeChanges(
+      cwd,
+      sources.map((c) => c.head_tree + " " + c.staged_tree),
+    );
+    const paths = new Set(entries.flatMap((changes) => [...changes.keys()]));
+    if (!paths.size) return matched;
+    const decode = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    const tree = gitBuffer(
+      [
+        "--literal-pathspecs",
+        "ls-tree",
+        "--full-tree",
+        "-rz",
+        base,
+        "--",
+        ...paths,
+      ],
+      { cwd },
+    );
+    const present = new Set(
+      splitNulPaths(decode.decode(tree)).map((row) =>
+        row.replace(/^([0-7]+) \w+ /, "$1 "),
+      ),
+    );
+    entries.forEach((changes, i) => {
+      if (
+        changes.size &&
+        [...changes].every(([path, entry]) => present.has(entry + "\t" + path))
+      )
+        matched.add(sources[i]!.id);
+    });
+  } catch {
+    // Missing objects, command limits or an unknown format require exact checks.
+    return new Set<string>();
+  }
+  return matched;
+}
+
+// A staged change can be committed with extra files. Compare every changed
+// path against one snapshot at a time, including mode changes and deletions.
+function containsStagedChange(
+  directory: string,
+  parent: string,
+  staged: string,
+  targets: Set<string>,
+) {
+  const cwd = resolveGitRepoRoot(directory) ?? directory;
+  const changes = treeChanges(cwd, [parent + " " + staged])[0]!;
+  if (!changes.size) throw new Error("unreadable-staged-change");
+  const pairs = Array.from(targets, (target) => staged + " " + target);
+  // Git pathspecs also include descendants of a replaced file. Only a
+  // difference at an original leaf changes whether that entry was delivered.
+  return treeChanges(cwd, pairs, [...changes.keys()]).some(
+    (delta) => ![...delta.keys()].some((file) => changes.has(file)),
+  );
+}
+
+// Include tasks brought in by other branches before choosing any inherited evidence.
+export function reviewScope(
+  db: Database,
+  s: {
+    cwd: string;
+    candidateHeadSha: string;
+    candidateTree: string;
+    baseSha: string | null;
+    sourceRef?: string | string[] | undefined;
+    explicitTaskId?: string | undefined;
+    requiredTasks?: readonly string[] | undefined;
+  },
+) {
+  const { cwd, candidateHeadSha: head, candidateTree: tree, baseSha: base } = s;
+  const refs = s.sourceRef ?? sourceRef(cwd);
+  const ids = new Set(
+    (Array.isArray(refs) ? refs : [refs]).flatMap((ref) =>
+      activeTasks(db, cwd, ref, true),
+    ),
+  );
+  const detached = unresolvedScopes(db, cwd);
+  for (const task of detached) ids.add(task);
+  if (s.explicitTaskId) ids.add(s.explicitTaskId);
+  for (const id of s.requiredTasks ?? []) ids.add(id);
+  const candidates = db.query(reviewCandidates).all() as {
+    id: string;
+    head_sha: string;
+    head_tree: string;
+    staged_tree: string;
+    task_id: string | null;
+    author_session: string;
+  }[];
+  // A commit message change preserves its tree. A staged snapshot on
+  // another branch may share HEAD without ever entering this delivery.
+  const staged = candidates.filter((c) => c.head_tree !== c.staged_tree);
+  const deliveries = new Map<string, ReviewContext["includesUnbound"]>();
+  const ancestry = new Map<string, boolean>();
+  function reaches(from: string, to: string) {
+    if (from === to) return true;
+    const pair = from + " " + to;
+    const seen = ancestry.get(pair);
+    if (seen !== undefined) return seen;
+    const result = git(["merge-base", "--is-ancestor", from, to], { cwd });
+    if (result.code !== 0 && result.code !== 1)
+      throw new Error("unreadable-delivery-ancestry");
+    ancestry.set(pair, result.code === 0);
+    return result.code === 0;
+  }
+  function delivery(start: string | null, end = head, snapshot = tree) {
+    const key = JSON.stringify([start, end, snapshot]);
+    const cached = deliveries.get(key);
+    if (cached) return cached;
+    const trees = new Set([snapshot]);
+    // A subset match identifies this candidate only. Its whole tree never
+    // landed, so a different candidate with the same tree stays independent.
+    const retained = new Set<string>();
+    const includes = (id: string, oid: string) =>
+      trees.has(oid) || retained.has(id);
+    if (!candidates.length) return includes;
+    const span =
+      start === end
+        ? ""
+        : gitOrThrow(
+            [
+              "rev-list",
+              "--no-commit-header",
+              "--topo-order",
+              "--reverse",
+              staged.length ? "--format=%H %T %P" : "--format=%T",
+              start ? start + ".." + end : end,
+            ],
+            { cwd },
+          );
+    const history = new Map<string, { oid: string; parents: string[] }>();
+    const boundary = new Set<string>();
+    for (const row of span.split("\n")) {
+      if (!row) continue;
+      if (!staged.length) {
+        trees.add(row);
+        continue;
+      }
+      const [commit, oid, ...parents] = row.split(" ");
+      if (!commit || !oid) throw new Error("invalid-delivery-history");
+      history.set(commit, { oid, parents });
+      for (const p of parents) if (!history.has(p)) boundary.add(p);
+      trees.add(oid);
+    }
+    // The index can survive any number of unrelated commits on the base.
+    // Seed only reachable parents, including HEAD for a staged-only delivery.
+    if (!history.has(end)) boundary.add(end);
+    const landed =
+      start &&
+      alreadyOnBase(
+        cwd,
+        start,
+        staged.filter(
+          (c) =>
+            c.head_sha !== start &&
+            !history.has(c.head_sha) &&
+            !trees.has(c.staged_tree),
+        ),
+      );
+    let baseTree: string | undefined;
+    for (const c of staged) {
+      if (includes(c.id, c.staged_tree) || (landed && landed.has(c.id)))
+        continue;
+      const descendants = new Set<string>();
+      if (history.has(c.head_sha)) descendants.add(c.head_sha);
+      else {
+        for (const parent of boundary)
+          if (reaches(c.head_sha, parent)) descendants.add(parent);
+        if (!descendants.size) continue;
+        if (start && c.head_sha !== start) {
+          baseTree ??= gitOrThrow(
+            ["rev-parse", "--verify", start + "^{tree}"],
+            { cwd },
+          ).trim();
+          if (
+            containsStagedChange(
+              cwd,
+              c.head_tree,
+              c.staged_tree,
+              new Set([baseTree]),
+            )
+          )
+            continue;
+        }
+      }
+      const targets = new Set<string>();
+      for (const [commit, { oid, parents }] of history) {
+        if (!parents.some((p) => descendants.has(p))) continue;
+        descendants.add(commit);
+        targets.add(oid);
+      }
+      if (descendants.has(end)) targets.add(snapshot);
+      targets.delete(c.head_tree);
+      if (
+        targets.size &&
+        containsStagedChange(cwd, c.head_tree, c.staged_tree, targets)
+      )
+        retained.add(c.id);
+    }
+    deliveries.set(key, includes);
+    return includes;
+  }
+  let implicit: string | null | undefined;
+  const completed = new Set(
+    (
+      db
+        .query(
+          "SELECT task_id FROM task_targets GROUP BY task_id HAVING count(receipt)=count(*)",
+        )
+        .all() as { task_id: string }[]
+    ).map((t) => t.task_id),
+  );
+  const needsDefault = candidates.some(
+    (c) => !c.task_id || completed.has(c.task_id),
+  );
+  function unboundBase() {
+    if (implicit === undefined)
+      implicit = needsDefault ? resolveDefaultBranchCommit(cwd) : null;
+    return implicit;
+  }
+  function contributors(
+    start: string | null,
+    end: string,
+    snapshot: string,
+    tasks: Set<string>,
+    authors: Set<string>,
+  ) {
+    const bound = delivery(start, end, snapshot);
+    const unbound = start ? bound : delivery(unboundBase(), end, snapshot);
+    const includes = (task: string | null, id: string, oid: string) =>
+      (task && !completed.has(task) ? bound : unbound)(id, oid);
+    for (const c of candidates) {
+      if (!includes(c.task_id, c.id, c.staged_tree)) continue;
+      if (!c.task_id || c.staged_tree === snapshot)
+        authors.add(c.author_session);
+      if (c.task_id) tasks.add(c.task_id);
+    }
+    return { includes, includesUnbound: unbound };
+  }
+  const treeAuthors = new Set<string>();
+  const contributorTasks = new Set(ids);
+  const { includes, includesUnbound } = contributors(
+    base,
+    head,
+    tree,
+    contributorTasks,
+    treeAuthors,
+  );
+  // A receipt ends the delivery obligation, not authorship on an older range.
+  for (const task of contributorTasks) if (!completed.has(task)) ids.add(task);
+  const scope = {
+    contributorTasks,
+    treeAuthors,
+    includesUnbound,
+    candidateHeadSha: head,
+    candidateTree: tree,
+    baseSha: base,
+  };
+  // An inherited signature must also be independent on the original
+  // snapshot, even when that snapshot was never committed on this branch.
+  const eligible = reviewEligibility(
+    db,
+    cwd,
+    (original, originalHead, originalBase) => {
+      if (original === tree && originalHead === head && originalBase === base)
+        return scope;
+      // Historical contributors constrain eligibility, not today's required tasks.
+      const authors = new Set(treeAuthors);
+      const tasks = new Set(contributorTasks);
+      const prior = contributors(
+        originalBase,
+        originalHead,
+        original,
+        tasks,
+        authors,
+      );
+      return {
+        ...scope,
+        contributorTasks: tasks,
+        treeAuthors: authors,
+        includesUnbound: (id, oid) =>
+          includesUnbound(id, oid) || prior.includesUnbound(id, oid),
+      };
+    },
+  );
+  const { reviews, resolution } = reviewHistory(db, eligible);
+  const everyone = new Set<string>();
+  for (const c of candidates) {
+    // An approval still requires the exact commit and tree.
+    if (c.head_sha === head && c.staged_tree === tree) everyone.add(c.id);
+  }
+  let anonymous = false;
+  for (const r of reviews) {
+    if (r.task && completed.has(r.task) && !ids.has(r.task)) continue;
+    if (!includes(r.task, r.candidate_id, r.candidate_tree)) continue;
+    if (r.task) ids.add(r.task);
+    else anonymous = true;
+  }
+  return {
+    ...scope,
+    ids,
+    detached,
+    anonymous,
+    everyone,
+    eligible,
+    reviews,
+    resolution,
+  };
+}
+
+// Evaluate inherited approvals against their own candidate, including
+// handoffs recorded on another review by the same person.
+function reviewEligibility(
+  db: Database,
+  cwd: string,
+  contextFor: (
+    tree: string,
+    head: string,
+    base: string | null,
+  ) => ReviewContext,
+) {
+  return (
+    review: Review,
+    base: string | null = review.base_explicit ? review.base_sha : null,
+  ) => {
+    const {
+      task,
+      head,
+      reviewer_session: person,
+      candidate_id: candidate,
+    } = review;
+    return (
+      !!head &&
+      !reviewerStatus(db, contextFor(review.candidate_tree, head, base), {
+        cwd,
+        reviewerSession: person,
+        candidateId: candidate,
+        candidateTree: review.candidate_tree,
+        candidateHeadSha: head,
+        baseSha: base ?? head,
+        baseExplicit: base !== null,
+        taskId: task,
+      })
+    );
+  };
+}
+
+export function signReview(opts: {
+  cwd: string;
+  reviewId: string;
+  reviewerSession: string;
+  verdict: "PASS" | "FAIL" | "PENDING";
+  gaps?: string[] | undefined;
+  resolutions?: Record<string, string[]> | undefined;
+  reviewerAuthoredCode?: boolean | undefined;
+  stateDir?: string | undefined;
+}) {
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => {
+      const row = db
+        .query(
+          `SELECT r.id, r.candidate_id, r.base_sha, r.candidate_tree, r.author_session,
+                r.reviewer_session, r.status, r.verdict,
+                COALESCE(m.candidate_head_sha, c.head_sha) AS candidate_head_sha,
+                m.base_explicit AS base_explicit,
+                COALESCE(m.task_id, c.task_id) AS task_id
+         FROM reviews r
+         LEFT JOIN review_meta m ON m.review_id = r.id
+         LEFT JOIN candidates c ON c.id = r.candidate_id
+         WHERE r.id = ?1`,
+        )
+        .get(opts.reviewId) as {
+        id: string;
+        candidate_id: string;
+        base_sha: string;
+        candidate_tree: string;
+        author_session: string;
+        reviewer_session: string;
+        status: string;
+        verdict: string | null;
+        candidate_head_sha: string | null;
+        base_explicit: number | null;
+        task_id: string | null;
+      } | null;
+      if (!row) return { ok: false, error: "review-not-found" };
+      if (row.status === "handoff_required") {
+        return { ok: false, error: "review-disqualified-handoff-required" };
+      }
+      if (row.reviewer_session !== opts.reviewerSession.trim()) {
+        return { ok: false, error: "reviewer-session-mismatch" };
+      }
+      if (row.author_session === opts.reviewerSession.trim()) {
+        return { ok: false, error: "author-cannot-self-sign" };
+      }
+      if (row.status === "signed" && row.verdict === "FAIL") {
+        if (opts.reviewerAuthoredCode) {
+          return handoffInTransaction(db, {
+            cwd: opts.cwd,
+            reviewId: opts.reviewId,
+            reason: "reviewer-authored-code-or-assertions-entered-candidate",
+            stateDir: opts.stateDir,
+          });
+        }
+        return {
+          ok: false,
+          error: "cannot-overwrite-signed-fail",
+          reviewId: row.id,
+        };
+      }
+
+      const scope = reviewScope(db, {
+        cwd: opts.cwd,
+        candidateHeadSha: row.candidate_head_sha ?? getHeadCommit(opts.cwd),
+        candidateTree: row.candidate_tree,
+        baseSha: row.base_explicit ? row.base_sha : null,
+        explicitTaskId: row.task_id ?? undefined,
+      });
+      const priorDisq = reviewerStatus(db, scope, {
+        cwd: opts.cwd,
+        reviewerSession: opts.reviewerSession.trim(),
+        candidateId: row.candidate_id,
+        candidateTree: row.candidate_tree,
+        candidateHeadSha: row.candidate_head_sha ?? "",
+        baseSha: row.base_sha,
+        baseExplicit: row.base_explicit === 1,
+        taskId: row.task_id,
+      });
+      if (priorDisq === "author")
+        return { ok: false, error: "author-cannot-self-sign" };
+      const meta = db
+        .query("SELECT route_revision FROM review_meta WHERE review_id=?")
+        .get(row.id) as { route_revision: number | null } | null;
+      if ((meta?.route_revision ?? null) !== routeRevision(db, row.task_id))
+        return { ok: false, error: "stale-review-revision" };
+      if (priorDisq) {
+        return {
+          ok: false,
+          error: "reviewer-disqualified-for-candidate",
+          priorDisqualifiedReviewId: priorDisq.review_id,
+        };
+      }
+
+      // Auto-disqualify if reviewer reports writing code/assertions into the candidate
+      if (opts.reviewerAuthoredCode) {
+        return handoffInTransaction(db, {
+          cwd: opts.cwd,
+          reviewId: opts.reviewId,
+          reason: "reviewer-authored-code-or-assertions-entered-candidate",
+          stateDir: opts.stateDir,
+        });
+      }
+
+      // Verify staged tree still matches pinned candidate tree FIRST (stale candidate check)
+      const currentTree = getStagedTree(opts.cwd);
+      if (currentTree !== row.candidate_tree) {
+        return {
+          ok: false,
+          error: "stale-candidate-tree",
+          pinnedTree: row.candidate_tree,
+          currentTree,
+          next: "Re-pin candidate and re-open review on exact tree.",
+        };
+      }
+
+      // Verify commit SHA still matches pinned candidate HEAD (Section 5.4: amend invalidates prior review)
+      const pinnedHead = row.candidate_head_sha;
+      if (pinnedHead) {
+        const currentHead = getHeadCommit(opts.cwd);
+        if (currentHead !== pinnedHead) {
+          return {
+            ok: false,
+            error: "stale-candidate-head",
+            pinnedHead,
+            currentHead,
+            next: "HEAD commit SHA changed (e.g. amend/rebase); re-pin candidate and re-open review.",
+          };
+        }
+      }
+
+      // Check commit author email/name collision only if reviewerSession looks like exact git author email
+      const headAuthorEmail = git(["log", "-1", "--format=%ae"], {
+        cwd: opts.cwd,
+      }).stdout.trim();
+      if (headAuthorEmail && headAuthorEmail === opts.reviewerSession.trim()) {
+        return { ok: false, error: "git-author-matches-reviewer" };
+      }
+
+      const gaps = opts.gaps ?? [];
+      const linked =
+        opts.verdict === "PASS"
+          ? linkFindings(db, opts.cwd, row, scope, opts.resolutions)
+          : [];
+      const receiptHash = sha256Bytes(
+        JSON.stringify({
+          reviewId: row.id,
+          baseSha: row.base_sha,
+          candidateTree: row.candidate_tree,
+          author: row.author_session,
+          reviewer: row.reviewer_session,
+          verdict: opts.verdict,
+          gaps,
+        }),
+      );
+
+      const now = new Date().toISOString();
+      {
+        db.query(
+          `UPDATE reviews SET status = 'signed', verdict = ?2, gaps_json = ?3, updated_at = ?4 WHERE id = ?1`,
+        ).run(row.id, opts.verdict, JSON.stringify(gaps), now);
+        db.query(
+          `INSERT INTO review_events (review_id, event_type, actor_session, verdict, detail, created_at)
+         VALUES (?1, 'sign', ?2, ?3, ?4, ?5)`,
+        ).run(
+          row.id,
+          row.reviewer_session,
+          opts.verdict,
+          JSON.stringify(gaps),
+          now,
+        );
+      }
+
+      // An existing link may have survived INSERT OR IGNORE after a re-sign.
+      const history = linked.length ? reviewHistory(db, scope.eligible) : null;
+      return {
+        ok: true,
+        reviewId: row.id,
+        verdict: opts.verdict,
+        candidateTree: row.candidate_tree,
+        receiptHash,
+        resolved: linked.filter((id) => history?.resolution(row.id, id)),
+        gaps,
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+interface Classification {
+  tier: "direct" | "formal";
+  priorReviewRequired: boolean;
+  reviewRequired: boolean;
+  requirePlanBinding?: boolean | undefined;
+  cards?: string[];
+}
+
+/** Recompute CLI routing in the same transaction as the repair facts and revision. */
+export function recordTaskRoute(
+  opts: {
+    cwd: string;
+    taskId: string;
+    summary?: string | undefined;
+    planSha256?: string | undefined;
+    planSource?: string | undefined;
+    targetRef?: string | undefined;
+    remote?: string | undefined;
+    factsFingerprint?: string | undefined;
+    stateDir?: string | undefined;
+  } & (
+    Classification | { input: StrictRouteInput; repair?: Repair | undefined }
+  ),
+) {
+  const taskId = opts.taskId.trim();
+  if (!taskId) return { ok: false as const, error: "empty-task-id" };
+  // Invalid route facts must not initialize or migrate a ledger.
+  const initial = "input" in opts ? evaluateRouteStrict(opts.input) : null;
+  if (initial && !initial.ok) return initial;
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => {
+      const existing = db
+        .query(
+          `SELECT task_id, tier, prior_review_required, review_required, summary,
+                  route_revision, plan_sha256, facts_fingerprint,plan_source
+           FROM task_routes WHERE task_id = ?1`,
+        )
+        .get(taskId) as {
+        task_id: string;
+        tier: "direct" | "formal";
+        prior_review_required: number;
+        review_required: number;
+        summary: string | null;
+        route_revision: number;
+        plan_sha256: string | null;
+        facts_fingerprint: string | null;
+        plan_source: string | null;
+      } | null;
+      if (
+        existing &&
+        db
+          .query(
+            "SELECT 1 FROM task_targets WHERE task_id=? AND receipt IS NOT NULL",
+          )
+          .get(taskId)
+      )
+        return { ok: false as const, error: "task-already-landed-use-new-id" };
+      const rows = existing ? repairHistory(db, taskId) : [];
+      const fact = "input" in opts ? opts.repair : undefined;
+      let pending: Repair | undefined;
+      if (fact) {
+        if (fact.taskId !== taskId)
+          return { ok: false as const, error: "repair-task-mismatch" };
+        const status = checkRepair(rows, fact);
+        if (status === "record") {
+          pending = fact;
+          rows.push(fact);
+        } else if (status !== "replay") {
+          return {
+            ok: false as const,
+            error: status,
+            taskId,
+            attempt: fact.attempt,
+          };
+        }
+      }
+      const repair = summarizeRepairs(rows);
+      const nextSummary = opts.summary?.trim() || existing?.summary || null;
+      let verdict: RouteVerdict | undefined;
+      let route: Classification;
+      if ("input" in opts) {
+        const previous =
+          existing?.summary === nextSummary
+            ? registeredCards(existing.facts_fingerprint)
+            : null;
+        const input = { ...opts.input, task: nextSummary ?? "", repair };
+        if (previous) {
+          input.areas ??= specialistCards(previous);
+          input.language ??= previous.includes("writing-zh") ? "zh" : "en";
+        }
+        const result =
+          !existing && !repair && initial
+            ? initial
+            : evaluateRouteStrict(input);
+        if (!result.ok) return result;
+        if (opts.planSource?.startsWith("set:") && result.class !== "formal")
+          return {
+            ok: false as const,
+            error: "plan-set-requires-formal-task-id",
+          };
+        verdict = result;
+        route = {
+          tier: result.class,
+          priorReviewRequired: result.prior_review,
+          requirePlanBinding: result.prior_review,
+          reviewRequired: result.class === "formal",
+          cards: result.cards,
+        };
+      } else route = opts;
+      const priorReq = route.priorReviewRequired ? 1 : 0;
+      const revReq = route.reviewRequired ? 1 : 0;
+      if (existing) {
+        if (
+          (existing.tier === "formal" && route.tier === "direct") ||
+          (existing.prior_review_required === 1 && priorReq === 0) ||
+          (existing.review_required === 1 && revReq === 0)
+        ) {
+          return {
+            ok: false as const,
+            error: "cannot-downgrade-task-route",
+            taskId,
+            existingTier: existing.tier,
+            existingPriorReviewRequired: existing.prior_review_required === 1,
+            existingReviewRequired: existing.review_required === 1,
+          };
+        }
+      }
+      const nextPlanSha =
+        opts.planSha256?.trim() || existing?.plan_sha256 || null;
+      const source =
+        route.requirePlanBinding && !nextPlanSha
+          ? "unbound"
+          : (opts.planSource ??
+            (opts.planSha256
+              ? "external"
+              : (existing?.plan_source ?? "route")));
+      const digest = sha256Bytes(
+        JSON.stringify({
+          tier: route.tier,
+          ...(repair?.escalations && { escalations: repair.escalations }),
+          priorReq,
+          revReq,
+          summary: nextSummary,
+          planSha256: nextPlanSha,
+          planSource: source,
+          facts: opts.factsFingerprint ?? null,
+        }),
+      ).slice(0, 24);
+      const nextFingerprint = route.cards
+        ? digest + "|1|" + route.cards.join(",")
+        : digest;
+      let nextRevision = 1;
+      if (existing) {
+        const prevRev = existing.route_revision || 1;
+        const materialChange =
+          existing.facts_fingerprint !== null
+            ? existing.facts_fingerprint !== digest &&
+              existing.facts_fingerprint !== nextFingerprint
+            : existing.tier !== route.tier ||
+              existing.prior_review_required !== priorReq ||
+              existing.review_required !== revReq ||
+              (existing.summary ?? null) !== nextSummary ||
+              (source.startsWith("set:") && existing.plan_source !== source) ||
+              (existing.plan_sha256 ?? null) !== nextPlanSha;
+        nextRevision = materialChange ? prevRev + 1 : prevRev;
+      }
+      // A newly bound set or escalation cannot inherit a pre-registration approval.
+      if (
+        (source.startsWith("set:") || repair?.escalations) &&
+        nextRevision !== existing?.route_revision
+      ) {
+        const used = db.query(
+          "SELECT 1 FROM prior_reviews WHERE task_id=? AND plan_sha256=? AND route_revision=?",
+        );
+        while (used.get(taskId, nextPlanSha, nextRevision)) nextRevision++;
+      }
+      const now = new Date().toISOString();
+      db.query(
+        `INSERT INTO task_routes (
+           task_id, tier, prior_review_required, review_required, summary,
+           route_revision, plan_sha256, facts_fingerprint, updated_at
+         )
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+         ON CONFLICT(task_id) DO UPDATE SET
+           tier = excluded.tier,
+           prior_review_required = excluded.prior_review_required,
+           review_required = excluded.review_required,
+           summary = COALESCE(excluded.summary, task_routes.summary),
+           route_revision = excluded.route_revision,
+           plan_sha256 = COALESCE(excluded.plan_sha256, task_routes.plan_sha256),
+           facts_fingerprint = excluded.facts_fingerprint,
+           updated_at = excluded.updated_at`,
+      ).run(
+        taskId,
+        route.tier,
+        priorReq,
+        revReq,
+        nextSummary,
+        nextRevision,
+        nextPlanSha,
+        nextFingerprint,
+        now,
+      );
+      db.query("UPDATE task_routes SET plan_source=? WHERE task_id=?").run(
+        source,
+        taskId,
+      );
+      if (pending) recordRepair(db, pending);
+      if (route.tier === "formal") {
+        attachScope(db, opts.cwd, taskId);
+        registerTargets(db, opts.cwd, taskId, opts.targetRef, opts.remote);
+      }
+      const health = healthTaskSummary(db, taskId);
+      return {
+        ok: true as const,
+        taskId,
+        planSource: source,
+        tier: route.tier,
+        verdict,
+        repair,
+        health:
+          health.findings.length || health.pending.length ? health : undefined,
+        ...(fact && { repairRecorded: !!pending }),
+        priorReviewRequired: priorReq === 1,
+        reviewRequired: revReq === 1,
+        routeRevision: nextRevision,
+        planSha256: nextPlanSha,
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Record an independent non-author prior design/architecture review conclusion for a formal task.
+ */
+export function recordPriorReview(opts: {
+  cwd: string;
+  taskId: string;
+  reviewerSession: string;
+  verdict: "PASS" | "FAIL";
+  authorSession?: string | undefined;
+  detail?: string | undefined;
+  planSha256?: string | undefined;
+  planSet?: string | undefined;
+  routeRevision?: number | undefined;
+  stateDir?: string | undefined;
+}) {
+  const taskId = opts.taskId.trim();
+  const reviewer = opts.reviewerSession.trim();
+  const author = opts.authorSession?.trim() || null;
+  if (!taskId) return { ok: false, error: "empty-task-id" };
+  if (!reviewer) return { ok: false, error: "reviewer-session-required" };
+  if (author && author === reviewer) {
+    return {
+      ok: false,
+      error: "author-cannot-self-sign-prior-review",
+      authorSession: author,
+      reviewerSession: reviewer,
+    };
+  }
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => {
+      const existingAuthors = db
+        .query(
+          `SELECT DISTINCT author_session FROM (${reviewCandidates}) WHERE task_id = ?1`,
+        )
+        .all(taskId) as Array<{ author_session: string }>;
+      if (existingAuthors.some((a) => a.author_session === reviewer)) {
+        return {
+          ok: false,
+          error: "author-cannot-self-sign-prior-review",
+          taskId,
+          reviewerSession: reviewer,
+        };
+      }
+      const routeRow = db
+        .query(
+          `SELECT route_revision, plan_sha256, plan_source FROM task_routes WHERE task_id = ?1`,
+        )
+        .get(taskId) as {
+        route_revision: number;
+        plan_sha256: string | null;
+        plan_source: string | null;
+      } | null;
+      if (
+        opts.routeRevision !== undefined &&
+        routeRow &&
+        opts.routeRevision !== routeRow.route_revision
+      ) {
+        return {
+          ok: false,
+          error: "prior-review-revision-mismatch",
+          taskId,
+          expectedRevision: routeRow.route_revision,
+          requestedRevision: opts.routeRevision,
+        };
+      }
+      let behaviors: ReturnType<typeof readPlanSet>["behaviors"];
+      let requestedPlanSha = opts.planSha256?.trim() || null;
+      if (opts.planSet || routeRow?.plan_source?.startsWith("set:")) {
+        if (
+          !opts.planSet ||
+          requestedPlanSha ||
+          routeRow?.plan_source !== "set:" + opts.planSet ||
+          !routeRow.plan_sha256
+        )
+          return {
+            ok: false,
+            error: "prior-review-requires-registered-plan-set",
+          };
+        try {
+          const plan = readPlanSet(opts.cwd, opts.planSet);
+          requestedPlanSha = plan.digest;
+          behaviors = plan.behaviors;
+        } catch (error) {
+          return { ok: false, error: "invalid-plan-set:" + String(error) };
+        }
+      }
+      if (
+        requestedPlanSha &&
+        routeRow?.plan_sha256 &&
+        requestedPlanSha !== routeRow.plan_sha256
+      ) {
+        return {
+          ok: false,
+          error: "prior-review-plan-mismatch",
+          taskId,
+          expectedPlanSha256: routeRow.plan_sha256,
+          requestedPlanSha256: requestedPlanSha,
+        };
+      }
+      if (routeRow?.plan_sha256 && !requestedPlanSha)
+        return { ok: false, error: "prior-review-requires-plan" };
+      const boundRevision = opts.routeRevision ?? routeRow?.route_revision ?? 1;
+      const boundPlanSha = requestedPlanSha ?? routeRow?.plan_sha256 ?? null;
+      if (routeRow?.plan_source === "unbound" && opts.verdict === "PASS")
+        return {
+          ok: true,
+          recorded: false,
+          taskId,
+          verdict: "PENDING",
+          missing: [
+            "register --plan-file, --plan-set or --plan-sha and repeat prior review",
+          ],
+        };
+      const id = `prev-${randomUUID().slice(0, 8)}`;
+      const now = new Date().toISOString();
+      {
+        db.query(
+          `INSERT INTO prior_reviews (
+           id, task_id, author_session, reviewer_session, verdict, detail,
+           route_revision, plan_sha256, created_at
+         )
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+        ).run(
+          id,
+          taskId,
+          author,
+          reviewer,
+          opts.verdict,
+          opts.detail ?? null,
+          boundRevision,
+          boundPlanSha,
+          now,
+        );
+      }
+      return {
+        ok: true,
+        priorReviewId: id,
+        ...(behaviors && { behaviors }),
+        taskId,
+        reviewerSession: reviewer,
+        recorded: true,
+        verdict: opts.verdict,
+        detail: opts.detail ?? null,
+        routeRevision: boundRevision,
+        planSha256: boundPlanSha,
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export function confirmRemoval(opts: {
+  cwd: string;
+  stateDir?: string | undefined;
+  taskId: string;
+  candidateId: string;
+  contributor: string;
+  reviewer: string;
+  evidence: string;
+}) {
+  const { taskId: id, candidateId: c, contributor, reviewer, evidence } = opts;
+  const db = openStateDb(opts.cwd, opts.stateDir);
+  try {
+    return withImmediateTx(db, () => {
+      if (
+        !id ||
+        !evidence.trim() ||
+        !reviewer.trim() ||
+        !contributor.trim() ||
+        reviewer === contributor
+      )
+        return { ok: false, error: "independent-evidence-required" };
+      const candidate = db
+        .query(
+          "SELECT author_session,head_sha,staged_tree FROM candidates WHERE task_id=? AND id=?",
+        )
+        .get(id, c) as {
+        author_session: string;
+        head_sha: string;
+        staged_tree: string;
+      } | null;
+      if (
+        !candidate ||
+        candidate.head_sha !== getHeadCommit(opts.cwd) ||
+        candidate.staged_tree !== getStagedTree(opts.cwd)
+      )
+        return { ok: false, error: "stale-clearance-candidate" };
+      const scope = reviewScope(db, {
+        cwd: opts.cwd,
+        candidateHeadSha: candidate.head_sha,
+        candidateTree: candidate.staged_tree,
+        baseSha: resolveDefaultBranchCommit(opts.cwd),
+        explicitTaskId: id,
+      });
+      if (
+        candidate.author_session === contributor ||
+        reviewerStatus(
+          db,
+          scope,
+          {
+            cwd: opts.cwd,
+            reviewerSession: reviewer,
+            candidateId: c,
+            candidateTree: candidate.staged_tree,
+            candidateHeadSha: candidate.head_sha,
+            baseSha: candidate.head_sha,
+            baseExplicit: false,
+            taskId: id,
+          },
+          true,
+        )
+      )
+        return { ok: false, error: "independent-evidence-required" };
+      const disqualifications = loadDisqualificationsForReviewer(
+        db,
+        contributor,
+      );
+      if (
+        !isContributor(db, id, c, contributor) &&
+        !disqualifications.some((row) => row.task_id === id)
+      )
+        return { ok: false, error: "unknown-contribution" };
+      if (
+        db
+          .query(
+            "SELECT 1 FROM reviews WHERE candidate_id=? AND reviewer_session=?",
+          )
+          .get(c, contributor) ||
+        disqualifications.some(
+          (d) => d.candidate_tree === candidate.staged_tree,
+        )
+      )
+        return { ok: false, error: "already-reviewed: pin a new candidate" };
+      db.query("INSERT INTO contributor_clearance VALUES(?,?,?,?,?)").run(
+        id,
+        c,
+        contributor,
+        reviewer,
+        evidence,
+      );
+      db.query(
+        `INSERT INTO review_events (review_id,event_type,actor_session,detail,created_at)
+         VALUES (?,'clearance',?,?,?)`,
+      ).run(
+        "candidate:" + c,
+        reviewer,
+        clearanceDetail(db, id, contributor, reviewer, evidence),
+        new Date().toISOString(),
+      );
+      return {
+        ok: true,
+        candidateId: c,
+        taskId: id,
+        contributor,
+        reviewer,
+        evidence,
+      };
+    });
+  } finally {
+    db.close();
+  }
+}

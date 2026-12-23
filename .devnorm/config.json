@@ -1,0 +1,16 @@
+{
+  "commitCmd": ["bun", "run", "format:check"],
+  "fixCmd": ["bun", "run", "format:write"],
+  "quickCmd": ["bun", "run", "verify:tree"],
+  "fullCmd": ["bun", "run", "verify:tree"],
+  "healthCmds": [
+    { "name": "kit-routing", "cmd": ["bun", "--no-install", "scripts/eval/cli.ts", "--summary"] },
+    { "name": "runner-discovery", "cmd": ["bun", "--no-install", "test", "./tests/guard-semantic.test.ts", "-t", "guard discovery follows"] },
+    { "name": "kit-contracts", "cmd": ["bun", "--no-install", "test", "./tests/kit-capabilities.test.ts", "./tests/delivery-properties.test.ts", "-t", "standalone skill|compiled Kit|host templates|default preview"] },
+    { "name": "full-check", "cmd": ["bun", "--no-install", "test", "./tests/task-delivery.test.ts", "-t", "only the approved"] }
+  ],
+  "allowFile": "verification/test-guard-allow.json",
+  "targetBranches": ["main"],
+  "requireReleaseReview": true,
+  "hooksInstalled": false
+}
