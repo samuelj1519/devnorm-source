@@ -22,7 +22,7 @@ const reviewedSuites: ReadonlyMap<string, string> = new Map([
   ],
   [
     "./tests/release-intent.test.ts",
-    "283016374f91c050fadbabb5b8d457302d9e6b8d5d62d7259340de3fdb4f766a",
+    "c58421797b08f4f74da5be216bb872d1d74b8d6915e7e9a812965260f39bdde1",
   ],
 ]);
 

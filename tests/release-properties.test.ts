@@ -245,8 +245,18 @@ test("the first release preserves modern metadata, host policy and complete docu
   writeFileSync(pkg, readFileSync(join(root, "package.json")));
   const build = () => buildKit(copy.dir, opts);
   expect((await build()).buildHash).toBe(release.buildHash);
-  for (const name of ["README", "CONTRIBUTING"]) {
-    const path = join(copy.dir, "kit/templates/" + name + ".md.tmpl");
+  for (const file of [
+    "kit/templates/README.md.tmpl",
+    "kit/templates/CONTRIBUTING.md.tmpl",
+    "SUPPORT.md",
+    "CODE_OF_CONDUCT.md",
+    "kit/docs/setup.md",
+    "kit/docs/workflow.md",
+    "kit/docs/health.md",
+    "kit/docs/troubleshooting.md",
+    "kit/templates/PULL_REQUEST_TEMPLATE.md",
+  ]) {
+    const path = join(copy.dir, file);
     const original = readFileSync(path, "utf8");
     writeFileSync(path, original + "Added text.\n");
     expect((await build()).buildHash).not.toBe(release.buildHash);

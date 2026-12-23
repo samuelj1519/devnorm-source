@@ -69,6 +69,8 @@ function copyMinimalSourceRepo(dst: string) {
     "README.md",
     "EXAMPLES.md",
     "AGENTS.md",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "SECURITY.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",

@@ -340,7 +340,22 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
   // Preserve the full-suite fallback before adding checks for shared inputs.
   if (!tests.size) return listAllTestFiles(rootDir);
   for (const f of diff.files) {
-    const shipped = ["LICENSE", "SECURITY.md", "CHANGELOG.md"].includes(f);
+    const shipped = [
+      "LICENSE",
+      "SECURITY.md",
+      "CHANGELOG.md",
+      "SUPPORT.md",
+      "CODE_OF_CONDUCT.md",
+    ].includes(f);
+    if (
+      shipped ||
+      f.endsWith(".md") ||
+      f.startsWith("kit/") ||
+      f === "src/kit/build.ts" ||
+      f === "scripts/kit/cli.ts" ||
+      f === "src/spec/check-standard.ts"
+    )
+      tests.add("./tests/documentation.test.ts");
     if (shipped || f.startsWith("delivery/licenses/"))
       tests.add("./tests/kit-build-release.test.ts");
     if (

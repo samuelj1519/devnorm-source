@@ -115,6 +115,8 @@ test("tree verification runs both ordinary and release tests and reports the fai
     "AGENTS.md",
   ])
     symlinkSync(join(root, item), join(cwd, item));
+  for (const name of ["SUPPORT.md", "CODE_OF_CONDUCT.md"])
+    copyFileSync(join(root, name), join(cwd, name));
   mkdirSync(join(cwd, "scripts/kit"), { recursive: true });
   symlinkSync(join(root, "scripts/eval"), join(cwd, "scripts/eval"));
   copyFileSync(
@@ -140,6 +142,7 @@ test("tree verification runs both ordinary and release tests and reports the fai
   expect(archived.status, archived.stderr).toBe(0);
   expect(archived.stderr).toContain("1 pass");
   rmSync(join(cwd, consumer));
+  Object.assign(box.env, { GIT_INDEX_FILE: ".git/index" });
   const names = ["kit-build-release", "ordinary"];
   for (const failing of [...names, null]) {
     for (const name of names)
@@ -147,7 +150,7 @@ test("tree verification runs both ordinary and release tests and reports the fai
         join(cwd, "tests", name + ".test.ts"),
         'import {expect,test} from "bun:test";test("' +
           name +
-          '",()=>{console.error("X".repeat(6000));expect(1).toBe(' +
+          '",()=>{console.error("X".repeat(6000));expect(process.env.GIT_INDEX_FILE).toBeUndefined();expect(1).toBe(' +
           (name === failing ? 2 : 1) +
           ")});",
       );
@@ -462,6 +465,10 @@ test("compiled Kit matches documented route examples, proofs and per-scenario te
   });
   const read = (f: string) => readFileSync(join(outDir, f), "utf8");
   const readme = read("README.md");
+  expect(readme).toContain("](docs/workflow.md)");
+  expect(readme).toContain("](docs/health.md)");
+  const workflow = read("docs/workflow.md");
+  const health = read("docs/health.md");
   expect(readme).toContain(
     spec.verifiedTheorems.length + " audited Lean 4 theorems",
   );
@@ -503,7 +510,7 @@ test("compiled Kit matches documented route examples, proofs and per-scenario te
     ]);
   }
   for (const doc of [
-    readme,
+    readme + "\n" + workflow,
     ...["README.md", "EXAMPLES.md", "templates/adoption.md"].map((f) =>
       readFileSync(join(root, f), "utf8"),
     ),
@@ -534,7 +541,7 @@ test("compiled Kit matches documented route examples, proofs and per-scenario te
   }
   const values: Record<string, string> = { BASE_SHA: base };
   const example = (command: string, status = 0) => {
-    const line = readme
+    const line = workflow
       .split("\n")
       .map((l) => l.trim())
       .find((l) => l.startsWith("dn " + command + " "));
@@ -581,7 +588,7 @@ test("compiled Kit matches documented route examples, proofs and per-scenario te
   expect(JSON.parse(incomplete.stdout).error).toBe("incomplete-route-facts");
   expect(JSON.parse(incomplete.stdout).hint).toContain("read-only");
   const examples = [
-    ...readme.matchAll(/^dn route --brief --task "([^"]+)" (.+)$/gm),
+    ...health.matchAll(/^dn route --brief --task "([^"]+)" (.+)$/gm),
   ];
   expect(examples).toHaveLength(2);
   for (const [i, [, task, flags]] of examples.entries()) {

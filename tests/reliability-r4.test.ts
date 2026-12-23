@@ -85,6 +85,8 @@ function createReleaseSourceFixture(srcRepo: string) {
     ".gitignore",
     "tsconfig.json",
     "LICENSE",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "SECURITY.md",
     "CHANGELOG.md",
     "README.md",

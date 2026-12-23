@@ -22,7 +22,7 @@ import {
 const rootDir = path.resolve(import.meta.dir, "..");
 
 describe("Lean 4 SSOT spec & checkStandard", () => {
-  test("spec.json has 64 exhaustive route rows and 23 sorry-free theorems", () => {
+  test("spec.json has 64 exhaustive route rows and no sorry axioms", () => {
     const ir = SpecIrSchema.parse(
       JSON.parse(
         readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
@@ -102,6 +102,8 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
         "EXAMPLES.md",
         "AGENTS.md",
         "CONTRIBUTING.md",
+        "CODE_OF_CONDUCT.md",
+        "SUPPORT.md",
         "SECURITY.md",
         "CHANGELOG.md",
         "LICENSE",

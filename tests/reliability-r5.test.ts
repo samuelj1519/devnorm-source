@@ -79,6 +79,8 @@ function copyMinimalSourceRepo(dst: string, withGit = true) {
     "THIRD_PARTY_NOTICES.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "SECURITY.md",
     ".gitignore",
     "spec.lock.json",

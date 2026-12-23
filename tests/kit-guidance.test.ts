@@ -25,6 +25,8 @@ test("a longer actionable skill ships with measured growth, a shorter one missin
       "package.json",
       "spec.lock.json",
       "LICENSE",
+      "CODE_OF_CONDUCT.md",
+      "SUPPORT.md",
       "SECURITY.md",
       "CHANGELOG.md",
       ".gitattributes",

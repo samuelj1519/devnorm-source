@@ -62,7 +62,7 @@ Keep approved compatibility examples and their tests in the project. Routing doe
 
 **Registration writes configuration or local state and may install hooks or migrate the ledger.** Version 7 ledgers support read-only task and health queries. Before the first version 8 write, stop old writers and hooks, close connections, back up the ledger and rehearse on a copy. Wait for exclusive access.
 
-This example assumes a local `main` branch and permission to register, install Git hooks and run `bun test` offline in an isolated tree without `.git`. To change selected settings on an existing project, use `--update-config`. Add `--no-hooks` to retain self-managed hooks while registering. Command options split on whitespace. Put pipelines or multiple steps into a project script.
+This example assumes a local `main` branch and permission to register, install Git hooks and run `bun test` offline in an isolated tree without `.git`. To change selected settings on an existing project, use `--update-config`. Add `--no-hooks` to retain self-managed hooks while registering. If required hooks are missing, a report must declare the gap and cannot pass. Command options split on whitespace. Put pipelines or multiple steps into a project script.
 
 ```sh
 dn init --project-id demo --state-dir "$HOME/.local/state/devnorm/demo" \
@@ -150,7 +150,7 @@ This example takes a checkout change through a fast-forward to local `main`. Ver
 
 6. **Close the task.** Supply a JSON report with the exact `headSha`, a `verified` array of `check` names and `exit` codes, and `gaps`, `unrun` and `uncovered` arrays. Run `dn report check --task T1 --base "$BASE_SHA" --file report.json --require-pass`. Require `deliveryVerdict=pass`. Without `--require-pass` a valid pending report can exit 0. A successful signature command confirms that a verdict was recorded. If authorized, export a handoff with `dn handoff --task T1 --format md`. Verify permission and content before sharing it.
 
-For the optional `--plan-set` mapping, reference required checks in the same stage and target from `behaviors`. See the [manifest example](../kit/templates/README.md.tmpl). After routing, read `currentCards` first and retain later and specialist duties. Use `--brief` for handoff and the complete records for review.
+For the optional `--plan-set` mapping, reference required checks in the same stage and target from `behaviors`. See the [manifest example](../kit/docs/workflow.md#use-a-multi-file-plan-and-require-specific-checks). After routing, read `currentCards` first and retain later and specialist duties. Use `--brief` for handoff and the complete records for review.
 
 ## 4. Verify adoption
 

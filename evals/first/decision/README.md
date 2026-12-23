@@ -7,7 +7,7 @@ These three cards are inputs for an isolated preview. The regular build reads ca
 Use two clean local checkouts of the same commit and verify their dependencies. In the trial checkout, replace only the three cards and run the checks from the repository root.
 
 ```sh
-cp evals/first/decision/{design,prior-review,implement}.md kit/cards/
+cp evals/first/decision/design.md evals/first/decision/prior-review.md evals/first/decision/implement.md kit/cards/
 bun run check:standard
 bun run eval:kit --summary
 bun run build --dirty --out dist/decision-preview

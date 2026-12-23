@@ -580,6 +580,27 @@ export async function buildKit(
     "0644",
   );
 
+  // The first tagged source archive predates the standalone guides.
+  const guides = path.join(rootDir, "kit/docs");
+  if (existsSync(guides) || existsSync(path.join(rootDir, "SUPPORT.md"))) {
+    if (!lstatSync(guides).isDirectory())
+      throw new Error("Expected kit/docs directory");
+    const copyDoc = (source: string, target = source) => {
+      const src = path.join(rootDir, source);
+      if (!lstatSync(src).isFile())
+        throw new Error("Expected regular file: " + source);
+      put(target, readFileSync(src));
+    };
+    copyDoc("SUPPORT.md");
+    copyDoc("CODE_OF_CONDUCT.md");
+    for (const name of ["setup", "workflow", "health", "troubleshooting"])
+      copyDoc(`kit/docs/${name}.md`, `docs/${name}.md`);
+    copyDoc(
+      "kit/templates/PULL_REQUEST_TEMPLATE.md",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+    );
+  }
+
   // 5. Generated Kit root docs & release.json (zero hand-edited Kit docs)
   const readmeTmpl = readFileSync(
     path.join(rootDir, "kit/templates/README.md.tmpl"),

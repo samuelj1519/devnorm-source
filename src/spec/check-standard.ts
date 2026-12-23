@@ -27,7 +27,7 @@ export interface StandardCheckResult {
   checkedExplicitSkills: number;
 }
 
-function collectMarkdownFiles(dir: string): string[] {
+export function collectMarkdownFiles(dir: string): string[] {
   const results: string[] = [];
   if (!existsSync(dir)) return results;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -288,8 +288,12 @@ export function checkStandard(rootDir: string): StandardCheckResult {
     ...collectMarkdownFiles(path.join(rootDir, "standard")),
     ...collectMarkdownFiles(path.join(rootDir, "templates")),
     ...collectMarkdownFiles(path.join(rootDir, "docs")),
+    ...collectMarkdownFiles(path.join(rootDir, "kit/docs")),
     ...[
       "README.md",
+      "kit/README.md",
+      "SUPPORT.md",
+      "CODE_OF_CONDUCT.md",
       "EXAMPLES.md",
       "AGENTS.md",
       "CONTRIBUTING.md",
@@ -301,6 +305,24 @@ export function checkStandard(rootDir: string): StandardCheckResult {
       .filter((f) => existsSync(f)),
   ];
 
+  errors.push(...checkMarkdownFiles(rootDir, mdFiles));
+
+  return {
+    ok: errors.length === 0,
+    elapsedMs: Math.round(performance.now() - t0),
+    errors,
+    checkedFiles: mdFiles.length,
+    checkedRules: ir.rules.length,
+    checkedCards: kitCheck.cards.length,
+    checkedExplicitSkills: explicitCheck.skills.length,
+  };
+}
+
+export function checkMarkdownFiles(
+  rootDir: string,
+  mdFiles: string[],
+): string[] {
+  const errors: string[] = [];
   const anchorCache = new Map<string, Set<string>>();
   const getAnchors = (filePath: string): Set<string> => {
     let set = anchorCache.get(filePath);
@@ -362,13 +384,5 @@ export function checkStandard(rootDir: string): StandardCheckResult {
     }
   }
 
-  return {
-    ok: errors.length === 0,
-    elapsedMs: Math.round(performance.now() - t0),
-    errors,
-    checkedFiles: mdFiles.length,
-    checkedRules: ir.rules.length,
-    checkedCards: kitCheck.cards.length,
-    checkedExplicitSkills: explicitCheck.skills.length,
-  };
+  return errors;
 }

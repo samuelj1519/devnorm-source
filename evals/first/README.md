@@ -2,6 +2,8 @@
 
 Use the [shift desk replay](replay/README.md) to check that your tests detect a bad implementation. Then give the agent an unfamiliar task. The prompts, scoring tools and traces stay outside the distributed skills. See the [evaluation notes](../../verification/reviews/first-implementation.md) for the scope and limits of the comparison.
 
+For a historical comparison, [replay recorded usage](usage/README.md) offline. These samples are separate from live routing.
+
 ## Compare one change at a time
 
 1. **Where evidence appears.** Choose a fact that could change the decision. In the baseline, the agent finds the source through the usual project entry point. In the trial, place a link to that same source beside the decision. Keep the request, available evidence, permissions, checks and unrelated small edits identical.

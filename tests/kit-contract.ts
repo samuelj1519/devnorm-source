@@ -32,6 +32,8 @@ export function historicalSource() {
     "vendor",
     "delivery",
     "LICENSE",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "SECURITY.md",
     "CHANGELOG.md",
   ]) {

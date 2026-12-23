@@ -43,4 +43,4 @@ dn handoff --task T1 --brief
 
 Follow `resume.action` and read the current cards. An independent reviewer should check the plan against all three provider states before implementation. Test the exact candidate, then verify the target that received it. A successful push alone says nothing about duplicate charges.
 
-For the complete review and delivery commands, see the [formal walkthrough](https://github.com/samuelj1519/devnorm#formal-example-with-local-delivery).
+For the complete review and delivery commands, see the [formal walkthrough](kit/docs/workflow.md#formal-example-with-local-delivery).

@@ -72,7 +72,7 @@ const SUBCOMMAND_SPECS: Record<string, SubcommandSpec> = {
     minPos: 1,
     maxPos: 1,
     usage:
-      'Usage: cli.ts release vX.Y.Z [--kit DIR] [--source DIR] [--dry-run | --expect-plan SHA256 | --resume OP_ID] [--local] [--allow-local-verify] [--allow-non-kit-target] [--sign] [--guard-base SHA] [--source-remote NAME] [--kit-remote NAME]\nNote: Save BASE_SHA=$(git rev-parse origin/main) BEFORE advancing main/origin/main.\nExample (pinned SHA for safe resume): BASE_SHA=$(git rev-parse origin/main) && bun run verify --guard-base "$BASE_SHA" --version X.Y.Z && bun run release vX.Y.Z --kit ../devnorm --kit-remote origin --allow-local-verify --guard-base "$BASE_SHA"',
+      'Usage: cli.ts release vX.Y.Z [--kit DIR] [--source DIR] [--dry-run | --expect-plan SHA256 | --resume OP_ID] [--local] [--allow-local-verify] [--allow-non-kit-target] [--sign] [--guard-base SHA] [--source-remote NAME] [--kit-remote NAME]\nNote: Save BASE_SHA=$(git rev-parse origin/main) BEFORE advancing main/origin/main.\nPreview with the saved baseline after local integration on main:\nbun run verify --guard-base "$BASE_SHA" --version X.Y.Z && bun run release vX.Y.Z --kit ../devnorm --kit-remote origin --allow-local-verify --guard-base "$BASE_SHA" --dry-run',
   },
   "verify-kit": {
     valueFlags: new Set(["kit", "source"]),
@@ -242,6 +242,8 @@ switch (cmd) {
     process.exit(0);
   }
   case "verify": {
+    // An archived tree has no index. Git hooks can pass the outer index to nested worktrees.
+    if (flags["tree-only"]) delete process.env.GIT_INDEX_FILE;
     const res = await runVerify(rootDir, {
       noCache: Boolean(flags["no-cache"]),
       affected: Boolean(flags.affected),

@@ -1,17 +1,16 @@
-## Summary
+## What changes for the user?
 
-- What problem does this solve, and what changed?
+Describe the problem, the new behavior and one case that should stay unchanged. Link a public issue if available.
 
-## Scope & Admission Check (for new rules/gates/cards)
+## How can a reviewer check it?
 
-- [ ] No hand-edits to generated `spec/generated/*`, `spec.lock.json`, or `<!-- devnorm:rule:* -->` blocks
-- [ ] Existing tests are not deleted or weakened (`bun run check:test-guard`)
-- [ ] Run `bun run eval:kit`. Explain changes to reachable text and compare the outcome with shorter or on-demand guidance
+Give the smallest reproducible steps, expected outcome and actual results. List the commands you ran and identify any checks that remain `not_run`.
 
-## Verification
+- [ ] I reviewed the diff for private data and unintended generated changes.
+- [ ] I preserved existing tests and ran `bun run check:test-guard` on the staged changes.
 
-List exact commands run and outcomes; explicitly note any `not_run` checks (e.g. `spec:build`, `spec:protocols`, `liveModelAB`):
+## When applicable
 
-- `bun run verify`:
-- `bun run eval:kit`:
-- `not_run`:
+- For skills, cards and user guides, inspect a generated preview. Include `bun run eval:kit` results and explain any change in what the agent reads.
+- For rules or models, regenerate the outputs with `bun run spec:build`. Include the affected protocol checks and independent review evidence.
+- For a new rule or check, describe the failure it catches and the simpler alternatives considered.

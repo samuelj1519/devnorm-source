@@ -83,6 +83,8 @@ async function fixture(
     "delivery/licenses",
     "standard",
     "LICENSE",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "SECURITY.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",

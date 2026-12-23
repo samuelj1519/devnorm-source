@@ -127,7 +127,8 @@ test("the Kit health example reports the actual checks, even when every report e
   const dn = join(skill, "bin/dn");
   const help = JSON.parse(box.run(dn, "health", "--help").stdout);
   expect(help.run).toContain("partial");
-  const example = read(join(outDir, "README.md")).match(
+  expect(read(join(outDir, "README.md"))).toContain("](docs/health.md)");
+  const example = read(join(outDir, "docs/health.md")).match(
     /## Check project health[\s\S]*?```sh\n([\s\S]*?)\n```/,
   )?.[1];
   if (!example) throw Error("Missing executable Kit health example");
