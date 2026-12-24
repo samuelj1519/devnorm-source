@@ -648,4 +648,93 @@ describe("DevNorm 2.0 CLI surface", () => {
     });
     expect(prePush.ok).toBe(true);
   });
+
+  test("gate commit, guard tests, and gate push --pre-push handle v1 HEAD config during v2 upgrade", () => {
+    const repo = initGitRepo("dn-v2-head-cfg-");
+    mkdirSync(path.join(repo, ".devnorm"), { recursive: true });
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["true"],
+        targetBranches: ["main"],
+        requireReleaseReview: true,
+        hooksInstalled: true,
+        roles: { review: { tier: "deep" } },
+      }),
+    );
+    writeFileSync(path.join(repo, "app.ts"), "export const v = 1;\n");
+    gitOrThrow(["add", "."], { cwd: repo });
+    gitOrThrow(["commit", "-qm", "v1 base"], { cwd: repo });
+    const baseSha = gitOrThrow(["rev-parse", "HEAD"], { cwd: repo }).trim();
+
+    gitOrThrow(["checkout", "-qb", "upgrade-v2"], { cwd: repo });
+    writeFileSync(path.join(repo, "app.ts"), "export const v = 2;\n");
+    gitOrThrow(["add", "app.ts"], { cwd: repo });
+    const blocked = runCli(["gate", "commit"], repo);
+    expect(blocked.exitCode).toBe(1);
+    expect(blocked.json?.error).toBe("commit-input: invalid schema");
+
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["true"],
+        targetBranches: ["main"],
+        antiPatterns: { mode: "warn" },
+        secretScan: { enabled: true },
+      }),
+    );
+    gitOrThrow(["add", ".devnorm/config.json", "app.ts"], { cwd: repo });
+    const committed = runCli(["gate", "commit"], repo);
+    expect(committed.exitCode).toBe(0);
+    expect(committed.json).toMatchObject({
+      ok: true,
+      guard: { verdict: "pass" },
+      checkStatus: "passed",
+    });
+    const guarded = runCli(["guard", "tests"], repo);
+    expect(guarded.exitCode).toBe(0);
+    expect(guarded.json?.verdict).toBe("pass");
+
+    gitOrThrow(["commit", "-qm", "v2 upgrade"], { cwd: repo });
+    const upgradeSha = gitOrThrow(["rev-parse", "HEAD"], { cwd: repo }).trim();
+
+    gitOrThrow(["checkout", "-q", "main"], { cwd: repo });
+    const prePushFromV1Head = gatePush({
+      cwd: repo,
+      prePush: true,
+      prePushStdin: `refs/heads/main ${upgradeSha} refs/heads/main ${baseSha}\n`,
+    });
+    expect(prePushFromV1Head.ok).toBe(true);
+
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["false"],
+        targetBranches: ["main"],
+        hooksInstalled: true,
+      }),
+    );
+    gitOrThrow(["add", ".devnorm/config.json"], { cwd: repo });
+    gitOrThrow(["commit", "-qm", "v1 target fullCmd false"], { cwd: repo });
+
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["true"],
+      }),
+    );
+    gitOrThrow(["add", ".devnorm/config.json"], { cwd: repo });
+    const targetResult = gateCommit({ cwd: repo });
+    expect(targetResult.ok).toBe(false);
+    expect(targetResult.isTargetBranch).toBe(true);
+    expect(targetResult.checkStatus).toBe("failed");
+  });
 });

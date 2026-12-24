@@ -544,6 +544,7 @@ export function dispatch(argv: string[], defaultCwd: string): void {
         });
         emit(report, report.ok && report.verdict === "pass" ? 0 : 1);
       } catch (e) {
+        if (e instanceof CliExit) throw e;
         emit({ ok: false, verdict: "error", error: commitInputError(e) }, 1);
       }
     }
@@ -630,6 +631,7 @@ export function dispatch(argv: string[], defaultCwd: string): void {
           });
           emit(res, res.ok ? 0 : 1);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           emit(
             {
               ok: false,

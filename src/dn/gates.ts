@@ -126,7 +126,7 @@ export function loadProjectConfigFromGitObject(
   return ProjectConfigSchema.parse(JSON.parse(raw));
 }
 
-/** Parses historical base/remote configs while ignoring retired v1 keys. */
+/** Parses historical HEAD/base/remote configs while ignoring retired v1 keys. */
 export function loadHistoricalProjectConfigFromGitObject(
   cwd: string,
   spec: string,
@@ -138,7 +138,10 @@ export function loadHistoricalProjectConfigFromGitObject(
 
 export function commitPolicy(root: string, head = "HEAD") {
   const headCfg = head
-    ? loadProjectConfigFromGitObject(root, head + ":.devnorm/config.json")
+    ? loadHistoricalProjectConfigFromGitObject(
+        root,
+        head + ":.devnorm/config.json",
+      )
     : null;
   const indexCfg = loadProjectConfigFromGitObject(
     root,
@@ -553,7 +556,7 @@ export function gatePush(opts: {
       rawLines = readFileSync(0, "utf8");
     }
     const repoRoot = resolveGitRepoRoot(opts.cwd) ?? opts.cwd;
-    const headCfgFallback = loadProjectConfigFromGitObject(
+    const headCfgFallback = loadHistoricalProjectConfigFromGitObject(
       repoRoot,
       "HEAD:.devnorm/config.json",
     );

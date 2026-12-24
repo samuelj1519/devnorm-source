@@ -86,7 +86,7 @@ bun run check:test-guard
 dn gate commit
 ```
 
-Require `guard.verdict=pass` and `checkStatus=passed` from the gate. Preserve existing tests and investigate [exceptions](standard/1-principles.md#15-thresholds-and-exceptions) before continuing. Keep hooks enabled. If `.git/hooks/pre-commit` is already installed, `git commit` runs `dn gate commit` automatically—skip running it manually beforehand (especially on `main`, where `fullCmd` runs `verify:tree`) and prefer committing on a topic branch where `commitCmd` runs in under a second. Use a concise commit subject such as `docs: clarify the first checkout example`.
+Require `guard.verdict=pass` and `checkStatus=passed` from the gate. Preserve existing tests and investigate [exceptions](standard/1-principles.md#15-thresholds-and-exceptions) before continuing. Keep hooks enabled. Prefer committing on a topic branch where `commitCmd` runs in under a second; if DevNorm hooks are installed (`dn audit` reports `pre-commit=devnorm-managed`), `git commit` runs `dn gate commit` automatically so you can skip running it manually beforehand (avoid reading `.git/hooks/*` directly). Use a concise commit subject such as `docs: clarify the first checkout example`.
 
 **After committing**, confirm the worktree is clean. Check all commits since your branch diverged from upstream.
 
