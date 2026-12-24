@@ -64,9 +64,9 @@ Check that the saved plan matches and the next step is independent prior review.
 | Goal | Entry point |
 | --- | --- |
 | Adopt DevNorm in a project | [Setup guide](kit/docs/setup.md) · [Adoption template](templates/adoption.md) |
-| Change a rule or its explanation | [Core rules](spec/DevNormSpec/Rules.lean) · [Standard chapters](standard/README.md) |
+| Change a rule or its explanation | [Core rules](src/spec/rules.ts) · [Standard chapters](standard/README.md) |
 | Work on the CLI or test protection | [Commands](src/dn/) · [Test guard](src/guard/) · [Architecture](docs/architecture/design-and-verification.md) |
 | Edit skills, user guides or host integrations | [Distribution sources](kit/README.md) · [Builder](src/kit/build.ts) |
-| Check a contribution | [Local checks](CONTRIBUTING.md#checks) · [Evaluation examples](evals/first/README.md) |
+| Check a contribution | [Local checks](CONTRIBUTING.md#checks) |
 
 [Help and issues](SUPPORT.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -17,13 +17,11 @@ test("a longer actionable skill ships with measured growth, a shorter one missin
     for (const f of [
       "kit",
       "src",
-      "spec/generated",
       "standard",
       "delivery",
       "evals",
       "vendor",
       "package.json",
-      "spec.lock.json",
       "LICENSE",
       "CODE_OF_CONDUCT.md",
       "SUPPORT.md",

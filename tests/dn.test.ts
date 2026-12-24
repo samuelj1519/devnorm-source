@@ -469,11 +469,13 @@ describe("dn Harness CLI core (route, review, atomic budget, report)", () => {
     const parsed = JSON.parse(r.stdout.trim()) as {
       ok: boolean;
       id: string;
-      theorems: string[];
+      guards: string[];
+      cards: string[];
     };
     expect(parsed.ok).toBe(true);
     expect(parsed.id).toBe("integration-trusted-full");
-    expect(parsed.theorems.length).toBeGreaterThan(0);
+    expect(parsed.guards.length).toBeGreaterThan(0);
+    expect(parsed.cards.length).toBeGreaterThan(0);
 
     const tddRoute = evaluateRoute({
       cwd: process.cwd(),

@@ -103,8 +103,6 @@ async function buildBaseLayout(
     ".gitignore",
     ".bun-version",
     "bun.lock",
-    "spec.lock.json",
-    "spec/generated",
     "src",
     "scripts/kit",
     "kit",

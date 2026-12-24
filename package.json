@@ -9,7 +9,7 @@
   "type": "module",
   "packageManager": "bun@1.3.11",
   "scripts": {
-    "spec:build": "bun --no-install scripts/spec/cli.ts build",
+    "spec:sync": "bun --no-install scripts/spec/cli.ts sync",
     "spec:protocols": "bun --no-install scripts/spec/cli.ts protocols",
     "check:standard": "bun --no-install scripts/kit/cli.ts check:standard",
     "check:test-guard": "bun --no-install scripts/kit/cli.ts check:test-guard",

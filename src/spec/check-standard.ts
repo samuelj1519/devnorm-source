@@ -4,18 +4,9 @@ import {
   loadAndValidateExplicitSkills,
   loadAndValidateKitCards,
 } from "../kit/cards.ts";
-import { sha256Bytes, sha256File } from "../shared/hash.ts";
-import {
-  PINNED_TLA2TOOLS_SHA256,
-  SpecIrSchema,
-  SpecLockSchema,
-} from "./schema.ts";
-import {
-  computeKernelTreeHash,
-  computeProtocolsTreeHash,
-  ruleMarkerEnd,
-  ruleMarkerStart,
-} from "./sync.ts";
+import { getSpecIr } from "./rules.ts";
+import { SpecIrSchema } from "./schema.ts";
+import { ruleMarkerEnd, ruleMarkerStart } from "./sync.ts";
 
 export interface StandardCheckResult {
   ok: boolean;
@@ -67,9 +58,9 @@ function extractAnchors(markdown: string): Set<string> {
 }
 
 /**
- * Bun-only, sub-300ms standard integrity checker (satisfies C-SSOT, C-Rule-Sync, C-Safe-Transition):
- * 1. Verifies `spec.lock.json` against `spec/DevNormSpec/*.lean`, `spec/protocols/*`, and all generated outputs.
- * 2. Verifies all 8 Lean-derived `<!-- devnorm:rule:<id> -->` blocks in `standard/*.md` match `spec.json` verbatim.
+ * Bun-only, sub-300ms standard integrity checker:
+ * 1. Validates the executable TypeScript spec (`src/spec/rules.ts`).
+ * 2. Verifies all `<!-- devnorm:rule:<id> -->` blocks in `standard/*.md` match `src/spec/rules.ts` verbatim.
  * 3. Validates Agent micro-cards and required router guidance, rule bindings, and zero forbidden links.
  * 4. Preserves all structural invariants of `standard/` (README + 5 chapters, 12 principles, 11 UI checks w/ WCAG literals,
  *    `verification/sources.json`, markdown links/anchors/fences/LF hygiene).
@@ -78,71 +69,10 @@ export function checkStandard(rootDir: string): StandardCheckResult {
   const t0 = performance.now();
   const errors: string[] = [];
 
-  // 1. Verify spec.lock.json + spec.json integrity (C-SSOT)
-  const lockPath = path.join(rootDir, "spec.lock.json");
-  const irPath = path.join(rootDir, "spec", "generated", "spec.json");
-  if (!existsSync(lockPath)) {
-    return {
-      ok: false,
-      elapsedMs: Math.round(performance.now() - t0),
-      errors: ["Missing spec.lock.json; run `bun run spec:build`."],
-      checkedFiles: 0,
-      checkedRules: 0,
-      checkedCards: 0,
-      checkedExplicitSkills: 0,
-    };
-  }
-  if (!existsSync(irPath)) {
-    return {
-      ok: false,
-      elapsedMs: Math.round(performance.now() - t0),
-      errors: ["Missing spec/generated/spec.json; run `bun run spec:build`."],
-      checkedFiles: 0,
-      checkedRules: 0,
-      checkedCards: 0,
-      checkedExplicitSkills: 0,
-    };
-  }
+  // 1. Load and validate executable TypeScript spec
+  const ir = SpecIrSchema.parse(getSpecIr());
 
-  const lock = SpecLockSchema.parse(JSON.parse(readFileSync(lockPath, "utf8")));
-  const ir = SpecIrSchema.parse(JSON.parse(readFileSync(irPath, "utf8")));
-
-  if (lock.tla2toolsSha256 !== PINNED_TLA2TOOLS_SHA256) {
-    errors.push(`spec.lock.json tla2toolsSha256 mismatch`);
-  }
-  const actualKernelHash = computeKernelTreeHash(rootDir);
-  if (actualKernelHash !== lock.kernelTreeHash) {
-    errors.push(
-      `Lean kernel drifted (${actualKernelHash} != lock ${lock.kernelTreeHash}); run \`bun run spec:build\``,
-    );
-  }
-  const actualProtoHash = computeProtocolsTreeHash(rootDir);
-  if (actualProtoHash !== lock.protocolsTreeHash) {
-    errors.push(
-      `TLA+ protocols drifted (${actualProtoHash} != lock ${lock.protocolsTreeHash}); run \`bun run spec:build\``,
-    );
-  }
-  for (const [rel, expectedSha] of Object.entries(lock.outputs)) {
-    const abs = path.join(rootDir, rel);
-    if (!existsSync(abs)) {
-      errors.push(`Missing locked spec output: ${rel}`);
-    } else if (sha256File(abs) !== expectedSha) {
-      errors.push(`Spec output drifted: ${rel} (run \`bun run spec:build\`)`);
-    }
-  }
-  // Verify zero sorryAx in exported axioms record
-  for (const thm of ir.verifiedTheorems) {
-    if (
-      thm.axioms.includes("sorryAx") ||
-      thm.axioms.includes("Lean.ofReduceBool")
-    ) {
-      errors.push(
-        `Disallowed axiom in exported theorem ${thm.name}: ${thm.axioms.join(", ")}`,
-      );
-    }
-  }
-
-  // 2. Verify all 8 generated rule blocks in standard/*.md match spec.json & spec.lock.json
+  // 2. Verify all generated rule blocks in standard/*.md match src/spec/rules.ts
   for (const rule of ir.rules) {
     const abs = path.join(rootDir, rule.sectionPath);
     if (!existsSync(abs)) {
@@ -163,11 +93,8 @@ export function checkStandard(rootDir: string): StandardCheckResult {
     const body = content.slice(sIdx + sTag.length, eIdx).trim();
     if (body !== rule.en.trim()) {
       errors.push(
-        `Generated rule block drifted for ${rule.id} in ${rule.sectionPath}; edit spec/DevNormSpec/Rules.lean and run \`bun run spec:build\``,
+        `Generated rule block drifted for ${rule.id} in ${rule.sectionPath}; edit src/spec/rules.ts and run \`bun run spec:sync\``,
       );
-    }
-    if (lock.ruleBlockHashes[rule.id] !== sha256Bytes(body)) {
-      errors.push(`spec.lock.json ruleBlockHashes mismatch for ${rule.id}`);
     }
   }
 

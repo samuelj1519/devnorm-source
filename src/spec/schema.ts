@@ -21,7 +21,6 @@ export const RuleSchema = z.object({
   appliesSummary: z.string().min(1),
   requiredGuards: z.array(z.string()),
   cards: z.array(z.string()),
-  theorems: z.array(z.string()).min(1),
 });
 
 export const GateSchema = z.object({
@@ -39,6 +38,8 @@ export const GateSchema = z.object({
   ruleId: z.string().min(1),
 });
 
+export type GateSpec = z.infer<typeof GateSchema>;
+
 export const ProtocolSchema = z.object({
   id: z.string().min(1),
   specFile: z.string().min(1),
@@ -51,16 +52,10 @@ export const ProtocolSchema = z.object({
   mutationInvariants: z.record(z.string(), z.string()).optional(),
 });
 
+export type ProtocolSpec = z.infer<typeof ProtocolSchema>;
+
 export const SpecIrSchema = z.object({
   schemaVersion: z.literal(1),
-  toolchain: z.string().min(1),
-  allowedAxioms: z.array(z.string()),
-  verifiedTheorems: z.array(
-    z.object({
-      name: z.string().min(1),
-      axioms: z.array(z.string()),
-    }),
-  ),
   routeTable: z.array(RouteRowSchema).length(64),
   taskSamples: z.record(z.string(), z.boolean()).optional(),
   stageSamples: z
@@ -74,18 +69,6 @@ export const SpecIrSchema = z.object({
 export type SpecIr = z.infer<typeof SpecIrSchema>;
 export type RuleSpec = z.infer<typeof RuleSchema>;
 export type RouteRow = z.infer<typeof RouteRowSchema>;
-
-export const SpecLockSchema = z.object({
-  schemaVersion: z.literal(1),
-  toolchain: z.string().min(1),
-  tla2toolsSha256: Sha256Schema,
-  kernelTreeHash: Sha256Schema,
-  protocolsTreeHash: Sha256Schema,
-  outputs: z.record(z.string(), Sha256Schema),
-  ruleBlockHashes: z.record(z.string(), Sha256Schema),
-});
-
-export type SpecLock = z.infer<typeof SpecLockSchema>;
 
 export const PINNED_TLA2TOOLS_VERSION = "v1.7.4";
 export const PINNED_TLA2TOOLS_URL =

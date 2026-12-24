@@ -3,7 +3,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { version as sourceVersion } from "../../package.json";
 import capabilities from "./capabilities.json";
-import specIr from "../../spec/generated/spec.json";
+import { getSpecIr } from "../spec/rules.ts";
+const specIr = getSpecIr();
 import { runGitTestGuard } from "../guard/test-guard.ts";
 import { sha256File } from "../shared/hash.ts";
 import { draftFeedback, feedbackMarkdown } from "./feedback.ts";
@@ -1199,7 +1200,6 @@ export function dispatch(argv: string[], defaultCwd: string): void {
         en: found.en,
         guards: found.requiredGuards,
         cards: found.cards,
-        theorems: found.theorems,
       });
     }
     case "gate": {

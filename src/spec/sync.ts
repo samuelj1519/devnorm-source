@@ -12,30 +12,14 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { hashDirectory, sha256Bytes, sha256File } from "../shared/hash.ts";
+import { sha256Bytes, sha256File } from "../shared/hash.ts";
+import { computeSpecHash, getSpecIr } from "./rules.ts";
 import {
   PINNED_TLA2TOOLS_SHA256,
   PINNED_TLA2TOOLS_URL,
   SpecIrSchema,
   type SpecIr,
-  type SpecLock,
 } from "./schema.ts";
-
-function resolveLakeBin(): string {
-  const candidates = [
-    process.env.LAKE_BIN,
-    path.join(process.env.HOME ?? "", ".elan", "bin", "lake"),
-    "/usr/local/bin/lake",
-  ].filter((p): p is string => Boolean(p));
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
-  }
-  const probe = spawnSync("lake", ["--version"], { encoding: "utf8" });
-  if (probe.status === 0) return "lake";
-  throw new Error(
-    "Lean 4 `lake` not found. Install pinned toolchain in `spec/lean-toolchain` (nothing is auto-installed at runtime).",
-  );
-}
 
 export function ruleMarkerStart(id: string): string {
   return `<!-- devnorm:rule:${id}:start -->`;
@@ -105,112 +89,23 @@ export function syncStandardRuleBlocks(
   return hashes;
 }
 
-export function computeKernelTreeHash(rootDir: string): string {
-  return hashDirectory(path.join(rootDir, "spec"), (rel) => {
-    if (
-      rel === "lean-toolchain" ||
-      rel === "lakefile.lean" ||
-      rel === "DevNormSpec.lean"
-    ) {
-      return true;
-    }
-    return rel.startsWith("DevNormSpec/") && rel.endsWith(".lean");
-  }).treeHash;
-}
-
-export function computeProtocolsTreeHash(rootDir: string): string {
-  return hashDirectory(path.join(rootDir, "spec", "protocols"), (rel) => {
-    return rel.endsWith(".tla") || rel.endsWith(".cfg");
-  }).treeHash;
-}
-
-export function writeSpecLock(
-  rootDir: string,
-  ir: SpecIr,
-  ruleBlockHashes: Record<string, string>,
-): SpecLock {
-  const outputPaths = [
-    "spec/generated/spec.json",
-    "spec/generated/gates.json",
-    "spec/generated/decision.md",
-    ...ir.protocols.map((p) => p.cfgFile),
-  ].sort();
-
-  const outputs: Record<string, string> = {};
-  for (const rel of outputPaths) {
-    outputs[rel] = sha256File(path.join(rootDir, rel));
-  }
-
-  const lock: SpecLock = {
-    schemaVersion: 1,
-    toolchain: ir.toolchain,
-    tla2toolsSha256: PINNED_TLA2TOOLS_SHA256,
-    kernelTreeHash: computeKernelTreeHash(rootDir),
-    protocolsTreeHash: computeProtocolsTreeHash(rootDir),
-    outputs,
-    ruleBlockHashes,
-  };
-  writeFileSync(
-    path.join(rootDir, "spec.lock.json"),
-    JSON.stringify(lock, null, 2) + "\n",
-    "utf8",
-  );
-  return lock;
-}
-
-export function buildSpec(rootDir: string): SpecLock {
-  const lake = resolveLakeBin();
-  const t0 = performance.now();
-
-  const b = spawnSync(lake, ["--dir", path.join(rootDir, "spec"), "build"], {
-    cwd: rootDir,
-    encoding: "utf8",
-  });
-  if (b.status !== 0) {
-    throw new Error(
-      `lake build failed (exit ${b.status}):\n${b.stdout}\n${b.stderr}`,
-    );
-  }
-
-  const exp = spawnSync(
-    lake,
-    [
-      "--dir",
-      path.join(rootDir, "spec"),
-      "env",
-      "lean",
-      "--run",
-      "spec/DevNormSpec/Export.lean",
-      rootDir,
-    ],
-    { cwd: rootDir, encoding: "utf8" },
-  );
-  if (exp.status !== 0) {
-    throw new Error(
-      `DevNormSpec.Export failed (exit ${exp.status}):\n${exp.stdout}\n${exp.stderr}`,
-    );
-  }
-
-  const ir = SpecIrSchema.parse(
-    JSON.parse(
-      readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
-    ),
-  );
-  const ruleBlockHashes = syncStandardRuleBlocks(rootDir, ir);
-  const lock = writeSpecLock(rootDir, ir, ruleBlockHashes);
-  const elapsedMs = Math.round(performance.now() - t0);
+export function syncSpec(rootDir: string): {
+  ok: true;
+  rules: number;
+  specHash: string;
+} {
+  const ir = SpecIrSchema.parse(getSpecIr());
+  syncStandardRuleBlocks(rootDir, ir);
+  const specHash = computeSpecHash();
   console.log(
     JSON.stringify({
       ok: true,
-      action: "spec:build",
-      elapsedMs,
-      theorems: ir.verifiedTheorems.length,
+      action: "spec:sync",
       rules: ir.rules.length,
-      kernelTreeHash: lock.kernelTreeHash,
-      protocolsTreeHash: lock.protocolsTreeHash,
+      specHash,
     }),
   );
-  return lock;
+  return { ok: true, rules: ir.rules.length, specHash };
 }
 
 function isRegularFile(p: string): boolean {
@@ -486,11 +381,7 @@ export function runProtocols(rootDir: string): {
   }
   const javaBin = javaRes.bin;
 
-  const ir = SpecIrSchema.parse(
-    JSON.parse(
-      readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
-    ),
-  );
+  const ir = SpecIrSchema.parse(getSpecIr());
   const scratch = mkdtempSync(path.join(tmpdir(), "devnorm-tlc-"));
   let runs = 0;
   let mutationsCaught = 0;

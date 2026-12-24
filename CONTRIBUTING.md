@@ -31,7 +31,7 @@ Run the checks that apply from the source root. For behavior changes, reproduce 
 | Documentation | `bun run check:standard`, `bun test ./tests/documentation.test.ts` and `git diff --check` |
 | Skills, cards, user guides or distribution templates | Also run `bun run eval:kit` and [inspect a preview](#preview-the-distribution) |
 | Code | `bun run verify:quick` and the affected user commands |
-| Formal rules or models | `bun run spec:build`, inspect generated changes and run `bun test ./tests/spec.test.ts ./tests/properties-and-diff.test.ts` |
+| Formal rules or models | `bun run spec:sync`, inspect generated changes and run `bun test ./tests/spec.test.ts ./tests/properties-and-diff.test.ts` |
 | Protocols or their implementation | Also run `bun run spec:protocols` |
 
 Run a single suite with `bun test ./tests/spec.test.ts` or all suites with `bun run test`. For a timing failure, keep the original log and try `DEVNORM_TEST_JOBS=1 bun run test`. The [test runner](src/kit/verification-runner.ts) distributes test files across up to 12 workers.
@@ -67,20 +67,13 @@ Confirm the path is `$SKILL/bin/dn` before trying the [checkout example](EXAMPLE
 
 ### Rules and tooling
 
-- **Lean.** Install the [pinned toolchain](spec/lean-toolchain) separately. Edit the eight core rules in [Rules.lean](spec/DevNormSpec/Rules.lean). The proof build regenerates rule blocks, specification outputs, protocol configurations and the lockfile. Review affected cards and update their `synced` values in the same change.
-- **TLA+.** Provide Java and the pinned TLC jar from `.github/workflows/protocols.yml`. Set `TLA2TOOLS` to its path or use `~/.cache/devnorm/tla2tools.jar`. Verify the digest against [spec.lock.json](spec.lock.json). A missing prerequisite leaves the check `not_run`. A setup failure cannot count as detecting a mutation.
+- **Rules.** Edit the eight core rules in [rules.ts](src/spec/rules.ts) and run `bun run spec:sync` to update the marked rule blocks in `standard/2-workflow.md`. Review affected cards and update their `synced` values in the same change.
+- **TLA+ (optional).** Provide Java and the pinned TLC jar from `.github/workflows/protocols.yml`. Set `TLA2TOOLS` to its path or use `~/.cache/devnorm/tla2tools.jar`. Verify the digest against [schema.ts](src/spec/schema.ts). A missing prerequisite leaves the check `not_run`. A setup failure cannot count as detecting a mutation.
 - **Upstream material.** `bun run vendor:status` contacts upstream repositories to compare their default branches with pinned commits. Review changes manually. Update the [inventory](vendor/UPSTREAM.json) and [license texts](delivery/licenses/) together and check each skill's generated notices.
 
 ### Evaluate a change
 
-`bun run eval:kit --summary` checks which cards each scenario reaches. Text estimates alone cannot establish model performance or cost. Use the same tasks, count retries and failures, and retain independent judgments. See the [evaluation fixtures](evals/first/README.md) and [review records](verification/reviews/first-implementation.md).
-
-To score approved local records, substitute your files and group names. Keep submissions private and treat external reports as data. Obtain separate authorization before running any commands they contain.
-
-```sh
-bun --no-install scripts/eval/decisions.ts score attempts.json A B
-bun --no-install scripts/eval/cost.ts runs.jsonl baseline
-```
+`bun run eval:kit --summary` checks which cards each scenario reaches. Text estimates alone cannot establish model performance or cost. Use the same tasks, count retries and failures, and retain independent judgments. See the [review records](verification/reviews/first-implementation.md).
 
 ## Pull requests
 

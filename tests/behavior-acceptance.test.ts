@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { stageSamples } from "../spec/generated/spec.json";
+import { STAGE_MODEL_SAMPLES as stageSamples } from "../src/spec/rules.ts";
 import { readPlanSet } from "../src/dn/plan.ts";
 import { gitOrThrow } from "../src/shared/git.ts";
 

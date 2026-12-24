@@ -18,6 +18,7 @@ import {
 } from "../shared/git.ts";
 import { sha256Bytes, sha256File } from "../shared/hash.ts";
 import { checkStandard } from "../spec/check-standard.ts";
+import { getSpecIr } from "../spec/rules.ts";
 import { SpecIrSchema } from "../spec/schema.ts";
 import { buildKit, parseSemver } from "./build.ts";
 import { checkCardFreshness, loadAndValidateKitCards } from "./cards.ts";
@@ -146,12 +147,12 @@ export function isValidBoundReleaseAttestation(
 }
 
 /**
- * Toolchain lock hash depends ONLY on `.bun-version`, `bun.lock`, and `spec.lock.json`
+ * Toolchain lock hash depends ONLY on `.bun-version`, `bun.lock`, and `src/spec/rules.ts`
  * (NEVER `node_modules` bytes or unrelated verification scripts—fixes the v4.1.0 rebuildability bug).
  */
 export function computeToolchainLockHash(rootDir: string): string {
   const parts: string[] = [];
-  for (const rel of [".bun-version", "bun.lock", "spec.lock.json"]) {
+  for (const rel of [".bun-version", "bun.lock", "src/spec/rules.ts"]) {
     const abs = path.join(rootDir, rel);
     parts.push(`${rel}:${existsSync(abs) ? sha256File(abs) : "missing"}`);
   }
@@ -209,12 +210,16 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       if (!existsSync(path.join(rootDir, f))) return listAllTestFiles(rootDir);
       tests.add(`./${f}`);
     }
-    if (f.startsWith("spec/") || f.startsWith("standard/")) {
+    if (
+      f.startsWith("spec/") ||
+      f.startsWith("src/spec/") ||
+      f.startsWith("standard/")
+    ) {
       tests.add("./tests/spec.test.ts");
       tests.add("./tests/model-binding.test.ts");
       tests.add("./tests/properties-and-diff.test.ts");
     }
-    if (/^(src\/dn\/|spec\/)/.test(f)) {
+    if (/^(src\/dn\/|src\/spec\/|spec\/)/.test(f)) {
       tests.add("./tests/health-lifecycle.test.ts");
       tests.add("./tests/ledger-bridge.test.ts");
       tests.add("./tests/repair-route.test.ts");
@@ -639,11 +644,7 @@ export async function runVerify(
 
   // 2b. Git-based micro-card freshness check (C-Rule-Sync)
   const freshStart = performance.now();
-  const irForCards = SpecIrSchema.parse(
-    JSON.parse(
-      readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
-    ),
-  );
+  const irForCards = SpecIrSchema.parse(getSpecIr());
   const { cards } = loadAndValidateKitCards(rootDir, irForCards);
   const freshness = checkCardFreshness(rootDir, cards);
   steps.push({

@@ -8,7 +8,7 @@ Use this map to find the code that owns a decision and a test that can disprove 
 
 | Component | Responsibility | Limits |
 | --- | --- | --- |
-| Lean definitions in `spec/DevNormSpec/` | Define the eight rules, prove properties of the decision logic and export data for the CLI and documentation. | Proofs apply to the declared inputs and model. Someone still has to establish the facts. |
+| TypeScript rules reference in `src/spec/rules.ts` | Define the eight rules, gate requirements and exhaustive 64-combination routing table for the CLI, builder and docs. | Checks apply to the declared inputs and model. Someone still has to establish the facts. |
 | TLA+ models in `spec/protocols/` | Explore bounded sequences with interleaving, interrupted delivery, retry and lost observations. | A passing model does not establish the behavior of a Git host, a process or an external service. |
 | CLI in `src/dn/` | Classify tasks, bind review to Git objects, evaluate evidence, record operations and explain the next action. | Commands check the facts and paths they can observe. A project command can have effects outside its checkout. |
 | Test guard in `src/guard/` | Inspect runner discovery, changed tests, assertions and exceptions against the chosen Git snapshot. | Dynamic test generation can require an independent check. |
@@ -56,7 +56,7 @@ Use `tests/acceptance.test.ts` and `tests/behavior-acceptance.test.ts` to vary s
 - When prior findings are resolved, verify the original finding, event ordering and the eligibility of the person who supplied the evidence. A new signature on the same review ID can change the facts.
 - A brief handoff should preserve the next action, blockers and unresolved operations. Use the full record when the evidence conflicts. Check a human note against the actual decision.
 
-Git can identify trees, paths and recognizable changes. It cannot attribute every partial rewrite or determine the truth of a removal claim. Independently examine ambiguous contributions. See `tests/task-delivery.test.ts`, `tests/task-resume.test.ts`, `tests/review-snapshot.test.ts` and `tests/workflow-properties.test.ts`.
+Git can identify trees, paths and recognizable changes. It cannot attribute every partial rewrite or determine the truth of a removal claim. Independently examine ambiguous contributions. See `tests/task-delivery.test.ts`, `tests/task-resume.test.ts` and `tests/workflow-properties.test.ts`.
 
 ### 5. Protect the integration target
 
@@ -92,10 +92,10 @@ The implementation spans `src/kit/release.ts`, `release-intent.ts`, `release-git
 
 ## Model coverage and reproduction
 
-The Lean exporter generates rule text, decision data, gates and protocol configurations. Edit the source definitions, then rebuild. `check:standard` checks the recorded inputs, generated artifacts, rule blocks, skill bindings and document structure. A clean result is useful even without the formal toolchain. A proof change requires rebuilding the proofs themselves.
+The executable reference model in `src/spec/rules.ts` defines the rules, routing table, gates and optional protocol metadata. Edit `src/spec/rules.ts`, then run `bun run spec:sync` to update the rule blocks in `standard/2-workflow.md`. `check:standard` checks the synced rule blocks, skill bindings and document structure without requiring external formal toolchains.
 
 ```sh
-bun run spec:build
+bun run spec:sync
 bun run check:standard
 bun run spec:protocols
 bun test ./tests/model-binding.test.ts ./tests/properties-and-diff.test.ts
@@ -103,12 +103,9 @@ bun test ./tests/model-binding.test.ts ./tests/properties-and-diff.test.ts
 
 | Model | What to vary |
 | --- | --- |
-| `Route.lean`, `Facts.lean` | Complete and incomplete routing facts, escalation and prior review. |
-| `Task.lean`, `Verification.lean`, `Health.lean` | Candidate and approval identity, follow-up verification, repeated or missing checks and evidence for closure. |
-| `Dispatch.tla` | Authorization, shared budget, a reservation before a call and evidence retained through settlement. |
-| `Retry.tla` | Missing receipts, original operation identity, safe retries and at most one effect. |
-| `InputGate.tla` | One input owner, prompt generation, approval menus and lock release. Host integration needs its own tests. |
+| `src/spec/rules.ts` | Complete and incomplete routing facts, escalation, prior review and gate requirements. |
 | `ReleaseRefs.tla` | One claimed operation, two possible repository pairs, competing writes, interruption and ordered confirmation. Claim races and concrete Git details require implementation tests. |
+| `Retry.tla` | Missing receipts, original operation identity, safe retries and at most one effect. |
 
 For each protocol, run the normal configuration and the declared disabled-guard variants. A mutation counts only when TLC reports the qualifying safety violation, including the expected invariant where specified. Configuration errors, timeouts and process failures cannot establish detection. Compare the exported examples with real CLI traces over Git and SQLite. Recheck the mapping after changing either side.
 

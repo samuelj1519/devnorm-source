@@ -325,6 +325,84 @@
         "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
         "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
       }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:00:00+08:00",
+      "reason": "Updated generated README assertion from audited Lean 4 theorems count to rules count matching kit/templates/README.md.tmpl.",
+      "diffSha256": "eed967d32cfd9bcf73d8f463138e5c402b74ab1125f49cf97ceba2d848c0c2a4",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:00:00+08:00",
+      "reason": "Switched taskSamples reference to TASK_MODEL_SAMPLES from src/spec/rules.ts; expected map and assertions are unchanged.",
+      "diffSha256": "8caf8d0f3598d5fa28c85aaeba05ed1592fb7891b916d8b9d0dad44e23aeafdc",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
+    },
+    {
+      "file": "tests/review-snapshot.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:00:00+08:00",
+      "reason": "Deleted alongside retired research helper scripts/eval/review-snapshot.ts.",
+      "diffSha256": "0c54f88cd8163eb7161e0b4b9fdbea673784abbcb6b71719e85d058549973905",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
+    },
+    {
+      "file": "tests/spec.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:00:00+08:00",
+      "reason": "Replaced Lean spec.json/spec.lock.json assertions with exhaustive TypeScript src/spec/rules.ts and retained OPTIONAL_PROTOCOLS checks.",
+      "diffSha256": "f5781a67572337aef6a11ba48d453bb66e45e48bd06d4f5f30c6a22314cbd6ad",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "pending",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:00:00+08:00",
+      "reason": "Renamed differential suite/test titles from Lean 4 SSOT to TS reference model and switched import to src/spec/rules.ts; assertions unchanged.",
+      "diffSha256": "512b00cecb074e44a5e7a92d88de14ee9ef2b60f574535ed6a67678695ed40f4",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:02:00+08:00",
+      "reason": "Updated dn explain assertion from removed Lean theorems field to guards and cards from src/spec/rules.ts.",
+      "diffSha256": "58a2598763d65ed45be581e3088d692e89ef3afa8628d686aa24453c275aa216",
+      "reviewRef": {
+        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
+        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
+      }
     }
   ]
 }

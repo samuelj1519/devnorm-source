@@ -56,7 +56,7 @@ On handoff, compare the original request with the latest decisions. `planStatus=
 
 Use `devnorm` to resume. To revisit a trade-off, invoke `devnorm-recall` explicitly. Find the goal, reasons, assumptions and later changes in authorized records. Cite the deciding version and what evidence would change the conclusion. Describe gaps and conflicts without inferring past intent from current behavior. Stop once the question is answered.
 
-For a new task, check capabilities, then run `dn route --task "<summary>"` with the actual risk flags. Compare the [decision table](../spec/generated/decision.md). Investigate missing facts read-only. Use `--direct` only once eligibility is clear. Read the cards needed for the current role and stage, keeping later obligations. While waiting for verification or handoff, stay within scope and defer dependent actions.
+For a new task, check capabilities, then run `dn route --task "<summary>"` with the actual risk flags. Compare the [routing reference model](../src/spec/rules.ts). Investigate missing facts read-only. Use `--direct` only once eligibility is clear. Read the cards needed for the current role and stage, keeping later obligations. While waiting for verification or handoff, stay within scope and defer dependent actions.
 
 <!-- devnorm:rule:simple-route:start -->
 Confirm user task, expected improvement, and allowed impact first. Mandatory prior-review changes—including reversible contract-preserving core-journey changes—route to formal. Only known, reversible, bounded, contract- and guarantee-preserving tasks with an effective outcome check take the direct route. Escalate demonstrated regressions or repeated failed repairs to formal; environment failures consume budget and remain pending.
@@ -98,10 +98,10 @@ If precedence, user outcomes, guarantees or recovery paths change, pause depende
 
 **Choose a model by property.** Prefer types, linters and property tests for ordinary defects. Consider modeling when failure recovery, concurrency, asynchronous work, retries or missing receipts depend on order, or transitions determine authority, idempotency or consistency.
 
-- For policy and pure logic, use theorem proving. This project maintains Lean 4 definitions under `spec/DevNormSpec/`. Run `bun run spec:build` with warnings treated as errors and a zero-`sorryAx` audit to export the route table, rule blocks and gates.
-- For concurrency and lost receipts, use model checking. This project keeps TLA+ specifications under `spec/protocols/`. Run `bun run spec:protocols` for TLC and `DisabledGuard` mutations.
-- Bind model and implementation through generation or differential tests. List trusted assumptions and axioms. Distinguish proofs, bounded exploration and observed behavior.
-- Reuse evidence only if model inputs, protocol hashes in `spec.lock.json`, assumptions and implementation mappings are unchanged. Otherwise rerun affected properties and replay critical counterexamples through the new candidate's actual interface.
+- For policy and pure logic, prefer executable TypeScript reference models with exhaustive or property-based tests. This project defines its core rules and 64-combination routing table in [rules.ts](../src/spec/rules.ts). Run `bun run spec:sync` to update generated rule blocks and `bun test ./tests/spec.test.ts ./tests/properties-and-diff.test.ts` to verify parity.
+- For concurrency and lost receipts in release or retry flows, use optional model checking. This project keeps standalone TLA+ specifications (`ReleaseRefs.tla`, `Retry.tla`) under `spec/protocols/`. Run `bun run spec:protocols` for TLC and `DisabledGuard` mutations.
+- Bind model and implementation through generation or differential tests. List trusted assumptions. Distinguish exhaustive/property checks, bounded model exploration and observed behavior.
+- Reuse evidence only if model inputs, protocol definitions, assumptions and implementation mappings are unchanged. Otherwise rerun affected properties and replay critical counterexamples through the new candidate's actual interface.
 
 ## 2.4 Implementation and test protection
 

@@ -859,7 +859,6 @@ test("verification cache binds clean Git state and resolved target on each invoc
     "tsconfig.json",
     ".bun-version",
     "bun.lock",
-    "spec.lock.json",
     "spec",
     "kit",
     "vendor",

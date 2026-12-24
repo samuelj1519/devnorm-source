@@ -12,7 +12,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { loadAndValidateExplicitSkills } from "../src/kit/cards.ts";
 import { checkStandard } from "../src/spec/check-standard.ts";
-import { SpecIrSchema, SpecLockSchema } from "../src/spec/schema.ts";
+import {
+  computeSpecHash,
+  evaluateRouteModel,
+  getSpecIr,
+  OPTIONAL_PROTOCOLS,
+  renderDecisionMarkdown,
+  renderGatesJson,
+} from "../src/spec/rules.ts";
+import { SpecIrSchema } from "../src/spec/schema.ts";
 import {
   buildTlaInstallHint,
   classifyTlcResult,
@@ -22,14 +30,16 @@ import {
 
 const rootDir = path.resolve(import.meta.dir, "..");
 
-describe("Lean 4 SSOT spec & checkStandard", () => {
-  test("spec.json has 64 exhaustive route rows and no sorry axioms", () => {
-    const ir = SpecIrSchema.parse(
-      JSON.parse(
-        readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
-      ),
-    );
+describe("TypeScript reference spec & checkStandard", () => {
+  test("getSpecIr has 64 exhaustive route rows matching evaluateRouteModel", () => {
+    const ir = SpecIrSchema.parse(getSpecIr());
     expect(ir.routeTable.length).toBe(64);
+    for (const row of ir.routeTable) {
+      expect(evaluateRouteModel(row)).toEqual({
+        needsPriorReview: row.needsPriorReview,
+        route: row.route,
+      });
+    }
     const directRows = ir.routeTable.filter((r) => r.route === "direct");
     expect(directRows.length).toBe(1);
     expect(directRows[0]).toEqual({
@@ -47,22 +57,30 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
       expect(row.route).toBe("formal");
       expect(row.needsPriorReview).toBe(true);
     }
-    expect(ir.verifiedTheorems.length).toBeGreaterThanOrEqual(22);
-    for (const thm of ir.verifiedTheorems) {
-      expect(thm.axioms).not.toContain("sorryAx");
-      expect(thm.axioms).not.toContain("Lean.ofReduceBool");
-    }
+    expect(ir.rules.length).toBe(8);
+    expect(ir.gates.length).toBe(7);
+    expect(computeSpecHash()).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.parse(renderGatesJson())).toEqual({
+      schemaVersion: 1,
+      gates: ir.gates,
+    });
+    expect(renderDecisionMarkdown()).toContain("**64** fact combinations");
+    expect(renderDecisionMarkdown()).not.toContain("Lean 4");
   });
 
-  test("spec.lock.json binds kernel, protocols, and outputs", () => {
-    const lock = SpecLockSchema.parse(
-      JSON.parse(readFileSync(path.join(rootDir, "spec.lock.json"), "utf8")),
-    );
-    expect(Object.keys(lock.outputs)).toContain("spec/generated/spec.json");
-    expect(Object.keys(lock.outputs)).toContain(
-      "spec/protocols/ReleaseRefs.cfg",
-    );
-    expect(Object.keys(lock.ruleBlockHashes).length).toBe(8);
+  test("OPTIONAL_PROTOCOLS retains ReleaseRefs and Retry with files on disk", () => {
+    expect(OPTIONAL_PROTOCOLS.map((p) => p.id)).toEqual([
+      "ReleaseRefs",
+      "Retry",
+    ]);
+    for (const proto of OPTIONAL_PROTOCOLS) {
+      expect(
+        readFileSync(path.join(rootDir, proto.specFile), "utf8"),
+      ).toContain(`MODULE ${proto.id}`);
+      expect(readFileSync(path.join(rootDir, proto.cfgFile), "utf8")).toContain(
+        'DisabledGuard = "none"',
+      );
+    }
   });
 
   test("checkStandard passes on repo in under 500ms", () => {
@@ -74,7 +92,7 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
     expect(res.elapsedMs).toBeLessThan(500);
   });
 
-  test("checkStandard fails closed on rule block drift, lean kernel drift, and forbidden references", () => {
+  test("checkStandard fails closed on rule block drift and forbidden references", () => {
     const tmp = mkdtempSync(path.join(tmpdir(), "devnorm-std-"));
     try {
       for (const dir of [
@@ -87,16 +105,13 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
         "src",
         "scripts/eval",
         "delivery/licenses",
-        "evals/first",
         "vendor",
       ]) {
         cpSync(path.join(rootDir, dir), path.join(tmp, dir), {
           recursive: true,
-          filter: (src) => !src.includes(`${path.sep}.lake`),
         });
       }
       for (const f of [
-        "spec.lock.json",
         ".bun-version",
         "bun.lock",
         "README.md",
@@ -140,18 +155,7 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
       ).toBe(true);
       writeFileSync(mergePath, origMerge, "utf8");
 
-      // 2. Tamper with Lean kernel source without re-running spec:build
-      const routeLean = path.join(tmp, "spec/DevNormSpec/Route.lean");
-      const origLean = readFileSync(routeLean, "utf8");
-      writeFileSync(routeLean, origLean + "\n-- drift\n", "utf8");
-      const kernelDrift = checkStandard(tmp);
-      expect(kernelDrift.ok).toBe(false);
-      expect(
-        kernelDrift.errors.some((e) => e.includes("Lean kernel drifted")),
-      ).toBe(true);
-      writeFileSync(routeLean, origLean, "utf8");
-
-      // 3. Inject forbidden provenance.json link into a card
+      // 2. Inject forbidden provenance.json link into a card
       const cardPath = path.join(tmp, "kit/cards/review.md");
       const origCard = readFileSync(cardPath, "utf8");
       writeFileSync(cardPath, origCard + "\nSee provenance.json\n", "utf8");

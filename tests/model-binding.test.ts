@@ -3,9 +3,11 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import spec from "../spec/generated/spec.json";
+import { getSpecIr, TASK_MODEL_SAMPLES } from "../src/spec/rules.ts";
 import { gitOrThrow } from "../src/shared/git.ts";
 import { classifyTlcResult } from "../src/spec/sync.ts";
+
+const spec = getSpecIr();
 
 test("formal target writes share obligations while task commits keep the staged quick check", () => {
   for (const op of ["commitTarget", "pushTarget", "merge", "publish"]) {
@@ -232,7 +234,7 @@ test("real dn decisions on a persistent SQLite ledger and changing Git objects m
       newBase,
       newPlan,
       reapproved,
-    }).toEqual(spec.taskSamples);
+    }).toEqual(TASK_MODEL_SAMPLES);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

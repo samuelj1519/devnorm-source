@@ -197,8 +197,6 @@ function copySourceTree() {
   for (const file of [
     "kit",
     "src",
-    "spec/generated",
-    "spec.lock.json",
     "standard",
     "vendor",
     "delivery",

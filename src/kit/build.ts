@@ -22,10 +22,15 @@ import {
 import {
   hashFileMap,
   sha256Bytes,
-  sha256File,
   type TreeEntryHash,
 } from "../shared/hash.ts";
-import { SpecIrSchema, SpecLockSchema } from "../spec/schema.ts";
+import {
+  computeSpecHash,
+  getSpecIr,
+  renderDecisionMarkdown,
+  renderGatesJson,
+} from "../spec/rules.ts";
+import { SpecIrSchema } from "../spec/schema.ts";
 import {
   estimateTokens,
   referenceTokens,
@@ -46,7 +51,7 @@ export interface KitBuildResult {
   sourceTree: string;
   dirty: boolean;
   buildHash: string;
-  specLockHash: string;
+  specHash: string;
   elapsedMs: number;
   files: Map<string, KitFile>;
   manifest: TreeEntryHash[];
@@ -359,16 +364,8 @@ export async function buildKit(
         ? "0".repeat(40)
         : getHeadTree(rootDir));
 
-  const irPath = path.join(rootDir, "spec", "generated", "spec.json");
-  const lockPath = path.join(rootDir, "spec.lock.json");
-  if (!existsSync(irPath) || !existsSync(lockPath)) {
-    throw new Error(
-      "Missing spec/generated/spec.json or spec.lock.json; run `spec:build` first.",
-    );
-  }
-  const ir = SpecIrSchema.parse(JSON.parse(readFileSync(irPath, "utf8")));
-  const lock = SpecLockSchema.parse(JSON.parse(readFileSync(lockPath, "utf8")));
-  const specLockHash = sha256File(lockPath);
+  const ir = SpecIrSchema.parse(getSpecIr());
+  const specHash = computeSpecHash();
 
   const { routerRaw, routerTokens, cards, errors } = loadAndValidateKitCards(
     rootDir,
@@ -505,16 +502,8 @@ export async function buildKit(
     "0644",
   );
   put("THIRD_PARTY_NOTICES.md", toBytes(notices.content), "0644");
-  put(
-    "gates.json",
-    readFileSync(path.join(rootDir, "spec/generated/gates.json")),
-    "0644",
-  );
-  put(
-    "decision.md",
-    readFileSync(path.join(rootDir, "spec/generated/decision.md")),
-    "0644",
-  );
+  put("gates.json", toBytes(renderGatesJson()), "0644");
+  put("decision.md", toBytes(renderDecisionMarkdown()), "0644");
 
   // The first tagged source archive predates the standalone guides.
   const guides = path.join(rootDir, "kit/docs");
@@ -552,7 +541,7 @@ export async function buildKit(
     buildKind,
     sourceCommit,
     sourceTree,
-    theoremCount: String(ir.verifiedTheorems.length),
+    ruleCount: String(ir.rules.length),
     dnSizeKb: String(Math.round(dnBytes.byteLength / 1024)),
   };
 
@@ -571,9 +560,7 @@ export async function buildKit(
       tag,
       sourceCommit,
       sourceTree,
-      specLockHash,
-      kernelTreeHash: lock.kernelTreeHash,
-      protocolsTreeHash: lock.protocolsTreeHash,
+      specHash,
       dnBinarySha256,
     }),
   );
@@ -594,10 +581,7 @@ export async function buildKit(
     sourceCommit,
     sourceTree,
     buildHash,
-    specLockHash,
-    kernelTreeHash: lock.kernelTreeHash,
-    protocolsTreeHash: lock.protocolsTreeHash,
-    verifiedTheorems: ir.verifiedTheorems.length,
+    specHash,
     rules: ir.rules.map((r) => ({ id: r.id, version: r.version })),
     dnBinarySha256,
   };
@@ -646,7 +630,7 @@ export async function buildKit(
     sourceTree,
     dirty,
     buildHash,
-    specLockHash,
+    specHash,
     elapsedMs,
     files,
     manifest,

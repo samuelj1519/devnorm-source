@@ -27,7 +27,7 @@ A contributor may coordinate work. Formal tasks require a lead reviewer independ
 
 ## Core rules
 
-[Rules.lean](../spec/DevNormSpec/Rules.lean) defines the eight rules. The build checks their associated theorems with Lean 4 and generates the marked text in chapter 2 and the [routing decision table](../spec/generated/decision.md). Edit the definitions at their source.
+[rules.ts](../src/spec/rules.ts) defines the eight rules as an executable TypeScript reference model. `bun run spec:sync` updates the marked text in chapter 2, and `bun test ./tests/spec.test.ts` exhaustively verifies all 64 routing combinations. Edit the definitions at their source.
 
 | Rule | Where it applies |
 | --- | --- |

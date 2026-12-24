@@ -38,7 +38,6 @@ function makeMinimalRepo() {
     "tsconfig.json",
     ".bun-version",
     "bun.lock",
-    "spec.lock.json",
     "spec",
     "kit",
     "vendor",

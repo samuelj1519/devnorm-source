@@ -8,7 +8,7 @@ Consider a service desk where an operator can resume a request or stop it. An au
 
 Start a fresh instance for each case. Try resume immediately, try stop immediately and repeat both after viewing progress. Then lose a response and count attempted sends as well as accepted deliveries. A server may intercept a duplicate request, leaving one correct receipt while the client keeps retrying. Finally, submit a different order with the same contents. Comparing request bodies alone can suppress valid work.
 
-The replay in `evals/first/replay/` and `tests/first-replay.test.ts` exercises these distinctions. It tests the measurement method. An agent evaluation needs unfamiliar tasks with separate expectations.
+The historical replay fixtures (`evals/first/replay/` and `tests/first-replay.test.ts`) were retired once the measurement method was validated; new agent evaluations should use unfamiliar tasks with separate expectations.
 
 ## Where to intervene
 
@@ -36,7 +36,7 @@ When both designs share an assumption, remove the assumed step in a controlled e
 5. **Judge independently.** Compare outcomes against the frozen criteria. Count rejected actions, skipped checks and inaccurate reports even if a later retry succeeds. Track recovery separately. Keep missing tasks in the denominator.
 6. **Account for cost.** Include failed attempts, waiting, correction and verification. Count overlapping wall time once. Report costs per strict success only where decisions and measurements are complete. Distinguish static text estimates, actual token counts, elapsed time and billing.
 
-Use the local scoring examples in `evals/first/README.md`, the [first-implementation evidence](../../verification/reviews/first-implementation.md) and the [decision evaluation](../../verification/reviews/goal-continuity.md).
+See the [first-implementation evidence](../../verification/reviews/first-implementation.md) and the [decision evaluation](../../verification/reviews/goal-continuity.md).
 
 ## Follow the first point of divergence
 

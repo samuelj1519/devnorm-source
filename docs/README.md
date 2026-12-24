@@ -13,10 +13,10 @@ DevNorm pairs an engineering standard with agent skills and a command-line tool.
 
 | Question | Starting point |
 | --- | --- |
-| Which rules apply to this task? | [Development standard](../standard/README.md) and [routing decisions](../spec/generated/decision.md) |
+| Which rules apply to this task? | [Development standard](../standard/README.md) and [routing reference model](../src/spec/rules.ts) |
 | What can the checks establish? | [Architecture and verification](architecture/design-and-verification.md) |
 | Why is guidance loaded in stages? | [Design direction](architecture/direction.md) |
-| How do we compare designs and first attempts? | [Design decisions](architecture/design-decisions-and-first-implementation.md) and [evaluation method](../evals/first/README.md) |
+| How do we compare designs and first attempts? | [Design decisions](architecture/design-decisions-and-first-implementation.md) |
 | How do I record a trade-off? | [Architecture decision template](../templates/architecture-decision.md) |
 
 ## Contribute or maintain

@@ -1,4 +1,5 @@
-import specIr from "../../spec/generated/spec.json";
+import { getSpecIr } from "../spec/rules.ts";
+const specIr = getSpecIr();
 import { diffScope } from "../shared/git.ts";
 import type { summarizeRepairs } from "./repair.ts";
 import {

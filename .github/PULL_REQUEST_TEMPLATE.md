@@ -12,5 +12,5 @@ Give the smallest reproducible steps, expected outcome and actual results. List 
 ## When applicable
 
 - For skills, cards and user guides, inspect a generated preview. Include `bun run eval:kit` results and explain any change in what the agent reads.
-- For rules or models, regenerate the outputs with `bun run spec:build`. Include the affected protocol checks and independent review evidence.
+- For rules or models, sync rule blocks with `bun run spec:sync`. Include any affected optional protocol checks and independent review evidence.
 - For a new rule or check, describe the failure it catches and the simpler alternatives considered.

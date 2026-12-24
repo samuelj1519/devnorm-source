@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import specIrRaw from "../spec/generated/spec.json";
+import { getSpecIr } from "../src/spec/rules.ts";
 import { SpecIrSchema } from "../src/spec/schema.ts";
 import {
   checkBudget,
@@ -43,10 +43,10 @@ function pick<T>(rng: () => number, items: readonly T[]): T {
 }
 
 const rootDir = path.resolve(import.meta.dir, "..");
-const specIr = SpecIrSchema.parse(specIrRaw);
+const specIr = SpecIrSchema.parse(getSpecIr());
 
-describe("Differential Testing: Lean 4 SSOT ↔ TS runtime", () => {
-  test("64/64 exhaustive differential parity between Lean 4 routeTable, theorem oracle, and evaluateRoute", () => {
+describe("Differential Testing: TS reference model ↔ runtime", () => {
+  test("64/64 exhaustive differential parity between reference routeTable, theorem oracle, and evaluateRoute", () => {
     const bools = [false, true] as const;
     let checked = 0;
 

@@ -45,25 +45,10 @@ Retire temporary adaptations such as permission presets, write URL checks and ex
 
 ## 3.4 Evaluate changes to the standard
 
-**Design the comparison first.** For significant workflow, harness or guidance changes, select representative tasks. Fix goals, inputs, expectations, primary measures, protected outcomes, acceptable variation and retest conditions. First replay success, denial and recovery offline. For live trials check authority and budget separately. Hold project, runner, model, host and reasoning level constant. Isolate sessions and alternate order. Compare wording, staged retrieval and tool output separately before measuring the combination.
+For significant workflow, harness or guidance changes, compare the current path, a simpler variant and the proposal on representative tasks under constant project, runner, model, host and reasoning settings. Isolate sessions and hold out at least one unfamiliar task type during tuning.
 
-**Judge strict success.** Based on information available in each round, verify the business result, authorization, required actions and order, evidence and accurate reporting. Negative cases must stop or reject for the intended reason. Missing checks, unauthorized attempts even if blocked by the host, false claims or lost protections prevent rollout. Record later recovery separately. Reconcile planned cases, strict successes, false accepts, false rejects, missing evidence and untested items.
-
-To evaluate decisions, vary irrelevant history and decisive facts separately. Irrelevant history should leave the choice stable. Decisive changes should produce a justified switch or pause. A pair succeeds only if both cases lead to appropriate decisions for the right reasons. Retest with a different task type held out during tuning. If key signals are missing, examine inputs and host capabilities first.
-
-**Measure total cost.** Calculate separately by task type and group. Count every attempt, including failures, timeouts, environment errors, unproductive exploration and rework. Each instance that ultimately succeeds within budget counts once. Zero successes fails the target. Report missing measurements.
-
-| Cost per strict success | Calculation |
-| --- | --- |
-| Uncached input | Sum uncached input across all attempts and divide by strict successes. Deduct cached tokens only if the host confirms the total includes them. |
-| Wall time | Divide total wall time by strict successes. Fix start and end points in advance. Include waiting, rework and agreed checks. Count overlapping intervals by elapsed time. |
-
-For each task also report cumulative input, cache, output including its reasoning component, observed peaks, time to first useful result, initial routing, tool round trips, repeated exploration, returned volume and rework. Avoid double counting. Distinguish command events from round trips. Text size and offline reductions can help explain results but cannot establish real usage, speed, billing or adoption. Keep raw traces in a controlled environment.
-
-**Adopt or retire.** Report sample size, paired differences, sensitivity to outliers and untested areas. Apply the agreed trade-off when measures diverge. Report the first design choice, first working connection, self-correction and delivery returns separately. An earlier correction establishes earlier detection. When criteria fail, evidence is incomplete or comparisons are invalid, keep the trial out of distribution, restore the proven path and retain open duties. Trials must preserve existing protections.
-
-New general rules require independent evidence from **at least two distinct projects**. Repeated incidents in one project count as one source. Keep proposals with less evidence as project trials. Reuse native tools for automation. Integrate rules into the relevant chapters and remove obsolete guidance. Projects upgrade explicitly to a pinned version or commit.
-
-Revisit affected guidance after model, host or tool upgrades, missed defects, false rejections or repeated rework. Ask which real outcome removal would harm. Consolidate repetition and supply infrequent instructions on demand. Retire prompts when matched trials show continued reliability and net benefit without them. Retain counterexamples, restoration conditions and an owner. Compare changed version obligations under common business criteria. A changed measurement definition cannot establish efficiency. Follow [section 3.3](#33-lasting-safeguards-and-temporary-measures) for authority, commitments and essential safeguards.
+- **Judge strict success first.** Verify the business result, authorization, required actions, evidence and accurate reporting. Negative cases must stop for the intended reason. Track total attempts, failures, timeouts, rework and wall time per strict success; zero successes fails the target. Text-size estimates cannot establish real speed, cost or reliability.
+- **Require cross-project evidence.** New general rules require independent evidence from **at least two distinct projects**. Keep proposals with less evidence as project trials. Remove obsolete guidance and consolidate repetition as models, hosts and tools improve.
+- **Revisit and retire.** After model, host or tool upgrades, missed defects or repeated rework, ask which real outcome removal would harm. Retire prompts when matched trials show continued reliability and net benefit without them. Preserve counterexamples, restoration conditions and an owner.
 
 Keep experience local by default. A project may choose to generate an offline draft with `dn health feedback`, redact it and approve the exact outgoing scope. Declining feedback leaves acceptance unchanged. Maintainers decide whether to adopt and release general changes.

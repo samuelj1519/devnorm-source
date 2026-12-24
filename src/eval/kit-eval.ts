@@ -3,6 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { evaluateRouteStrict } from "../dn/route.ts";
 import { loadAndValidateKitCards } from "../kit/cards.ts";
+import { getSpecIr } from "../spec/rules.ts";
 import { SpecIrSchema } from "../spec/schema.ts";
 
 const EvalScenarioSchema = z.object({
@@ -78,11 +79,7 @@ export function runKitEval(rootDir: string): KitEvalReport {
   const start = performance.now();
   const errors: string[] = [];
 
-  const ir = SpecIrSchema.parse(
-    JSON.parse(
-      readFileSync(path.join(rootDir, "spec/generated/spec.json"), "utf8"),
-    ),
-  );
+  const ir = SpecIrSchema.parse(getSpecIr());
   const suite = EvalSuiteSchema.parse(
     JSON.parse(
       readFileSync(path.join(rootDir, "evals/scenarios.json"), "utf8"),
@@ -154,7 +151,7 @@ export function runKitEval(rootDir: string): KitEvalReport {
     for (const reqRule of sc.expectedRules) {
       if (!reachedRules.has(reqRule)) {
         failures.push(
-          `expected Lean rule '${reqRule}' not declared by recommended cards [${verdict.cards.join(", ")}]`,
+          `expected rule '${reqRule}' not declared by recommended cards [${verdict.cards.join(", ")}]`,
         );
       }
     }
@@ -184,7 +181,7 @@ export function runKitEval(rootDir: string): KitEvalReport {
   const uncoveredRules = allRuleIds.filter((id) => !seenRules.has(id));
   if (uncoveredRules.length > 0) {
     errors.push(
-      `eval suite does not exercise Lean rule(s): ${uncoveredRules.join(", ")}`,
+      `eval suite does not exercise rule(s): ${uncoveredRules.join(", ")}`,
     );
   }
 

@@ -13,7 +13,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import spec from "../spec/generated/spec.json";
+import { getSpecIr } from "../src/spec/rules.ts";
+
+const spec = getSpecIr();
 import {
   checkBudget,
   grantBudgetAuthority,
@@ -99,7 +101,6 @@ test("tree verification runs both ordinary and release tests and reports the fai
     "evals",
     "node_modules",
     "spec",
-    "spec.lock.json",
     "src",
     "kit",
     "delivery",
@@ -474,9 +475,7 @@ test("compiled Kit matches documented route examples, proofs and per-scenario te
   expect(readme).toContain("](docs/health.md)");
   const workflow = read("docs/workflow.md");
   const health = read("docs/health.md");
-  expect(readme).toContain(
-    spec.verifiedTheorems.length + " audited Lean 4 theorems",
-  );
+  expect(readme).toContain(spec.rules.length + " rules");
   const dn = join(outDir, "skills/devnorm/bin/dn");
   const g = (...args: string[]) => gitOrThrow(args, { cwd, env }).trim();
   g("init", "-b", "main");
