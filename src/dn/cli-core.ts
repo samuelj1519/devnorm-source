@@ -8,6 +8,7 @@ import { auditProject } from "./audit.ts";
 import capabilities from "./capabilities.json";
 import { draftFeedback, feedbackMarkdown } from "./feedback.ts";
 import {
+  ConfigSchemaError,
   commitInputError,
   commitPolicy,
   gateCommit,
@@ -545,7 +546,21 @@ export function dispatch(argv: string[], defaultCwd: string): void {
         emit(report, report.ok && report.verdict === "pass" ? 0 : 1);
       } catch (e) {
         if (e instanceof CliExit) throw e;
-        emit({ ok: false, verdict: "error", error: commitInputError(e) }, 1);
+        emit(
+          {
+            ok: false,
+            verdict: "error",
+            error: commitInputError(e),
+            ...(e instanceof ConfigSchemaError
+              ? {
+                  detail: `${e.source}: ${e.issues.join("; ")}`,
+                  configSource: e.source,
+                  configIssues: e.issues,
+                }
+              : {}),
+          },
+          1,
+        );
       }
     }
     case "verify": {
@@ -639,6 +654,13 @@ export function dispatch(argv: string[], defaultCwd: string): void {
               checkStatus: "not_run",
               guard: { verdict: "not_run" },
               error: "commit-input: " + commitInputError(e),
+              ...(e instanceof ConfigSchemaError
+                ? {
+                    detail: `${e.source}: ${e.issues.join("; ")}`,
+                    configSource: e.source,
+                    configIssues: e.issues,
+                  }
+                : {}),
             },
             1,
           );

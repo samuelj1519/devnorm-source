@@ -293,6 +293,7 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       tests.add("./tests/plan-set.test.ts");
       tests.add("./tests/acceptance.test.ts");
       tests.add("./tests/dn.test.ts");
+      tests.add("./tests/dn-v2.test.ts");
       tests.add("./tests/model-binding.test.ts");
       tests.add("./tests/task-delivery.test.ts");
       tests.add("./tests/workflow-properties.test.ts");
@@ -493,8 +494,14 @@ export async function runVerify(
 
     // 6. Test suite (full explicit file list or --affected)
     const affected = !opts.treeOnly && opts.affected;
-    const testTargets = affected
+    const rawTargets = affected
       ? selectAffectedTests(rootDir, opts.base ?? "HEAD")
+      : listAllTestFiles(rootDir);
+    const existingTargets = rawTargets.filter((t) =>
+      existsSync(path.join(rootDir, t)),
+    );
+    const testTargets = existingTargets.length
+      ? existingTargets
       : listAllTestFiles(rootDir);
     steps.push(
       await runTestGroups(

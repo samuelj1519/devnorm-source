@@ -737,4 +737,67 @@ describe("DevNorm 2.0 CLI surface", () => {
     expect(targetResult.isTargetBranch).toBe(true);
     expect(targetResult.checkStatus).toBe("failed");
   });
+
+  test("gate commit and guard tests report configSource and offending keys on schema errors", () => {
+    const repo = initGitRepo("dn-v2-schema-diag-");
+    mkdirSync(path.join(repo, ".devnorm"), { recursive: true });
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        hooksInstalled: true,
+      }),
+    );
+    gitOrThrow(["add", ".devnorm/config.json"], { cwd: repo });
+
+    const gateIndexErr = runCli(["gate", "commit"], repo);
+    expect(gateIndexErr.exitCode).toBe(1);
+    expect(gateIndexErr.json).toMatchObject({
+      ok: false,
+      error: "commit-input: invalid schema",
+      configSource: ":.devnorm/config.json",
+    });
+    expect(gateIndexErr.json?.configIssues).toEqual([
+      "unrecognized key(s): hooksInstalled",
+    ]);
+    expect(String(gateIndexErr.json?.detail)).toContain(
+      ":.devnorm/config.json",
+    );
+    expect(String(gateIndexErr.json?.detail)).toContain("hooksInstalled");
+
+    const guardIndexErr = runCli(["guard", "tests"], repo);
+    expect(guardIndexErr.exitCode).toBe(1);
+    expect(guardIndexErr.json).toMatchObject({
+      ok: false,
+      verdict: "error",
+      error: "invalid schema",
+      configSource: ":.devnorm/config.json",
+    });
+    expect(guardIndexErr.json?.configIssues).toEqual([
+      "unrecognized key(s): hooksInstalled",
+    ]);
+
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: "not-an-array",
+      }),
+    );
+    gitOrThrow(["add", ".devnorm/config.json"], { cwd: repo });
+    gitOrThrow(["commit", "-qm", "invalid head config"], { cwd: repo });
+    const headSha = gitOrThrow(["rev-parse", "HEAD"], { cwd: repo }).trim();
+
+    const gateHeadErr = runCli(["gate", "commit"], repo);
+    expect(gateHeadErr.exitCode).toBe(1);
+    expect(gateHeadErr.json).toMatchObject({
+      ok: false,
+      error: "commit-input: invalid schema",
+      configSource: `${headSha}:.devnorm/config.json`,
+    });
+    expect(
+      (gateHeadErr.json?.configIssues as string[]).some((issue) =>
+        issue.includes("commitCmd"),
+      ),
+    ).toBe(true);
+  });
 });

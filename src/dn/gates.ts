@@ -91,6 +91,43 @@ export const ProjectConfigSchema = z
 
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
 
+export class ConfigSchemaError extends Error {
+  constructor(
+    public readonly source: string,
+    public readonly issues: string[],
+  ) {
+    super(`invalid schema (${source}: ${issues.join("; ")})`);
+    this.name = "ConfigSchemaError";
+  }
+}
+
+function formatConfigZodIssues(err: z.ZodError): string[] {
+  return err.issues.slice(0, 5).map((issue) => {
+    if (
+      issue.code === "unrecognized_keys" &&
+      "keys" in issue &&
+      Array.isArray(issue.keys)
+    ) {
+      return `unrecognized key(s): ${issue.keys.join(", ")}`;
+    }
+    const loc = issue.path.length > 0 ? issue.path.join(".") : "root";
+    return `${loc}: ${issue.message}`;
+  });
+}
+
+function parseProjectConfigText(
+  raw: string,
+  schema: z.ZodType<ProjectConfig>,
+  source: string,
+): ProjectConfig {
+  const parsed = JSON.parse(raw);
+  const res = schema.safeParse(parsed);
+  if (!res.success) {
+    throw new ConfigSchemaError(source, formatConfigZodIssues(res.error));
+  }
+  return res.data;
+}
+
 export function loadProjectConfig(cwd: string): ProjectConfig | null {
   const repoRoot = resolveGitRepoRoot(cwd);
   const candidates =
@@ -102,8 +139,10 @@ export function loadProjectConfig(cwd: string): ProjectConfig | null {
       : [path.join(cwd, ".devnorm", "config.json")];
   for (const cfgPath of candidates) {
     if (existsSync(cfgPath)) {
-      return ProjectConfigSchema.parse(
-        JSON.parse(readFileSync(cfgPath, "utf8")),
+      return parseProjectConfigText(
+        readFileSync(cfgPath, "utf8"),
+        ProjectConfigSchema,
+        ".devnorm/config.json",
       );
     }
   }
@@ -123,7 +162,7 @@ export function loadProjectConfigFromGitObject(
 ): ProjectConfig | null {
   const raw = readGitObjectText(cwd, spec);
   if (raw === null) return null;
-  return ProjectConfigSchema.parse(JSON.parse(raw));
+  return parseProjectConfigText(raw, ProjectConfigSchema, spec);
 }
 
 /** Parses historical HEAD/base/remote configs while ignoring retired v1 keys. */
@@ -133,7 +172,7 @@ export function loadHistoricalProjectConfigFromGitObject(
 ): ProjectConfig | null {
   const raw = readGitObjectText(cwd, spec);
   if (raw === null) return null;
-  return HistoricalProjectConfigSchema.parse(JSON.parse(raw));
+  return parseProjectConfigText(raw, HistoricalProjectConfigSchema, spec);
 }
 
 export function commitPolicy(root: string, head = "HEAD") {
@@ -242,7 +281,8 @@ export function materializeTreeIsolated(
 
 export function commitInputError(error: unknown) {
   if (error instanceof SyntaxError) return "invalid JSON";
-  if (error instanceof z.ZodError) return "invalid schema";
+  if (error instanceof ConfigSchemaError || error instanceof z.ZodError)
+    return "invalid schema";
   if (error instanceof Error && "code" in error) {
     const code = error.code;
     if (code === "EACCES" || code === "EPERM") return "access denied";
