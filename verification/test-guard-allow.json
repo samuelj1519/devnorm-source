@@ -897,6 +897,201 @@
         "path": "verification/reviews/v2-clean-break.md",
         "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
       }
+    },
+    {
+      "file": "tests/behavior-acceptance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "12910e2b0260ff6ea7bd64e9d66c165b433c999307c038ca3a3c0d6eba4547e4",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "0dbfd213ed4c0498577b3c403a7407c565d7dbfaa4c2f2b6ea884c9fbec9d90c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "0dbfd213ed4c0498577b3c403a7407c565d7dbfaa4c2f2b6ea884c9fbec9d90c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-build-release.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "7d788b0cf4ec919749da4ae92b3e27982d3737c369df46d119eff85535ab7f42",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/spec.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "695a189f65aba1b83f344a18dae10aacd0dea4860d2573ad5bfa69c4b7755c45",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "0deb83dba3a21ca3fd557b85f05c6cbe1465ccdfee2a3d6d9c29575f3b0c0aac",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
+      "diffSha256": "0deb83dba3a21ca3fd557b85f05c6cbe1465ccdfee2a3d6d9c29575f3b0c0aac",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
     }
   ]
 }
