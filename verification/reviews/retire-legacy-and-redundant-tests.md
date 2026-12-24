@@ -24,7 +24,7 @@ Migrated the 6 unique regressions to their owning domain suites:
 | `buildKit outDir refuses unmanaged non-empty dirs and Git repos, while allowing managed preview overwrites` | [kit-build-release.test.ts](../../tests/kit-build-release.test.ts) |
 | `root dependency links leave the release tree clean without hiding neighboring edits` | [kit-build-release.test.ts](../../tests/kit-build-release.test.ts) |
 | `release guards every actual main delta even when the pinned base and candidate trees match` | [kit-build-release.test.ts](../../tests/kit-build-release.test.ts) |
-| `state dir normalizes to Git root, health run reports partial on mixed pass/not_run, audit detects hook mismatch, and report check verifies HEAD & failures` | [health-lifecycle.test.ts](../../tests/health-lifecycle.test.ts) |
+| `state dir normalizes to Git root, health run reports partial on mixed pass/not_run, audit detects hook mismatch, and report check verifies HEAD & failures` | `tests/health-lifecycle.test.ts` (later retired in DevNorm 2.0) |
 | `default verification guards the committed delta from upstream, origin or the parent` | [verify-fail-fast.test.ts](../../tests/verify-fail-fast.test.ts) |
 
 Retired the 5 redundant round-based suites: `tests/reliability-r2.test.ts`, `tests/reliability-r3.test.ts`, `tests/reliability-r4.test.ts`, `tests/reliability-r5.test.ts`, `tests/reliability-v14x.test.ts`. Updated cross-references in [delivery-properties.test.ts](../../tests/delivery-properties.test.ts), [verification-runner.test.ts](../../tests/verification-runner.test.ts), [workflow-properties.test.ts](../../tests/workflow-properties.test.ts), [verify.ts](../../src/kit/verify.ts), and [verification-runner.ts](../../src/kit/verification-runner.ts).

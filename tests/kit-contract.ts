@@ -1,14 +1,9 @@
 export const approvedCards = [
-  "close",
   "debug",
+  "deliver",
   "design",
   "implement",
   "incident",
-  "metrics",
-  "prior-review",
   "review",
-  "tdd",
-  "ui",
-  "verify",
-  "writing-zh",
+  "verify-design",
 ];

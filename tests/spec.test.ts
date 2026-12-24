@@ -131,7 +131,10 @@ describe("TypeScript reference spec & checkStandard", () => {
 
       const incident = path.join(tmp, "kit/cards/incident.md");
       const original = readFileSync(incident, "utf8");
-      writeFileSync(incident, original.split("\n1.")[0] + "\n<!-- TODO -->");
+      writeFileSync(
+        incident,
+        original.split("\n# ")[0] + "\n# Incident\n<!-- TODO -->\n",
+      );
       expect(checkStandard(tmp).errors).toContain(
         "kit/cards/incident.md missing actionable body",
       );
@@ -272,7 +275,7 @@ describe("TypeScript reference spec & checkStandard", () => {
     expect(live.skills.map((s) => s.name)).toEqual([
       "devnorm-adopt",
       "devnorm-health",
-      "devnorm-recall",
+      "devnorm-verify-design",
     ]);
 
     const tmp = mkdtempSync(path.join(tmpdir(), "devnorm-explicit-"));

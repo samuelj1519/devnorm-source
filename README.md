@@ -33,8 +33,8 @@ command -v dn
 Compare two requests about the same checkout screen.
 
 ```sh
-dn route --task "Correct a typo in the checkout message" --direct --brief
-dn route --brief --core-product --task "Retry checkout after a timeout"
+dn route --task "Correct a typo in the checkout message" --direct
+dn route --core-product --task "Retry checkout after a timeout"
 ```
 
 | Request | Expected route | Independent check |
@@ -42,20 +42,19 @@ dn route --brief --core-product --task "Retry checkout after a timeout"
 | A bounded text correction | `direct` | Read the corrected message on the affected screen. |
 | Retrying an uncertain payment | `formal` with `prior_review=true` | Check the provider's receipt before allowing another charge. |
 
-Both commands return `taskRoutePersisted=false`. The flags describe facts you supply. A route grants no authority to write. See the [worked example](EXAMPLES.md) for the failure cases and a plan you can register.
+Routing is stateless and grants no authority to write. See the [worked example](EXAMPLES.md) for the failure cases and [verification walkthrough](kit/docs/workflow.md#integrate-and-push).
 
 <details>
-<summary>Register the formal example in a disposable project</summary>
+<summary>Run the formal workflow checks in a disposable project</summary>
 
-Only continue with permission to write to the project ledger. Use a task branch in a [registered project](kit/docs/setup.md), an unused ID, a local `main` branch and a reviewed scope in `plan.md`. Run these commands with the verified preview CLI.
+From a task branch in a Git repository, verify and prepare an independent review copy with the preview CLI.
 
 ```sh
-dn route --task "Retry checkout after a timeout" --core-product \
-  --task-id T1 --plan-file plan.md --target-ref refs/heads/main
-dn handoff --task T1 --brief
+dn verify --mode quick
+dn review prep --base main
 ```
 
-Check that the saved plan matches and the next step is independent prior review. Follow the [review walkthrough](kit/docs/workflow.md#formal-example-with-local-delivery).
+Check the JSON receipt and clean up the review worktree with `dn review prep --cleanup <path>`.
 
 </details>
 

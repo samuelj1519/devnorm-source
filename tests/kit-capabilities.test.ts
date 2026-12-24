@@ -84,7 +84,7 @@ test("default preview and release identify the copied skill without PATH, Git, r
     const manifest = JSON.parse(read(file));
     expect(manifest).toMatchObject({
       version: meta.version,
-      protocolVersion: 1,
+      protocolVersion: 2,
       buildKind,
       sourceCommit: meta.sourceCommit,
       sourceTree: meta.sourceTree,
@@ -96,9 +96,12 @@ test("default preview and release identify the copied skill without PATH, Git, r
     expect(manifest.operations).toEqual(
       expect.arrayContaining([
         "route",
-        "route --task-id --plan-file",
-        "handoff",
-        "report check",
+        "verify",
+        "review prep",
+        "op record",
+        "op status",
+        "health run",
+        "health feedback",
       ]),
     );
     expect(JSON.parse(box.run(dn, "--version").stdout)).toEqual({
@@ -110,9 +113,7 @@ test("default preview and release identify the copied skill without PATH, Git, r
       expect(result.status, result.stderr).toBe(0);
       expect(JSON.parse(result.stdout)).toEqual({ ok: true, ...manifest });
     }
-    expect(read(join(skill, "SKILL.md"))).toContain(
-      "capabilities --json --expect",
-    );
+    expect(read(join(skill, "SKILL.md"))).toContain("dn route");
   }
   expect(existsSync(join(box.cwd, "old-dn"))).toBe(false);
   expect(existsSync(box.state)).toBe(false);
@@ -125,10 +126,10 @@ test("the Kit health example reports the actual checks, even when every report e
   const skill = join(outDir, "skills/devnorm");
   const dn = join(skill, "bin/dn");
   const help = JSON.parse(box.run(dn, "health", "--help").stdout);
-  expect(help.run).toContain("partial");
+  expect(help.usage).toContain("health run");
   expect(read(join(outDir, "README.md"))).toContain("](docs/health.md)");
   const example = read(join(outDir, "docs/health.md")).match(
-    /## Check project health[\s\S]*?```sh\n([\s\S]*?)\n```/,
+    /### Gate CI on true health pass[\s\S]*?```sh\n([\s\S]*?)\n```/,
   )?.[1];
   if (!example) throw Error("Missing executable Kit health example");
   const consume = () =>
@@ -175,7 +176,7 @@ test("the same version string cannot authorize a different build, incomplete man
   expect(check().status).toBe(0);
   const original = read(file);
   for (const change of [
-    { protocolVersion: 2 },
+    { protocolVersion: 1 },
     { operations: ["route"] },
     { sourceCommit: "c".repeat(40) },
     { dnBinarySha256: "0".repeat(64) },
@@ -212,7 +213,7 @@ test("host templates express invocation policy and stop without asserting runtim
   const kit = await buildKit(root, source);
   const text = (rel: string) =>
     new TextDecoder().decode(kit.files.get(rel)?.bytes);
-  for (const name of ["adopt", "recall", "health"]) {
+  for (const name of ["adopt", "health", "verify-design"]) {
     const rel = "skills/devnorm-" + name;
     expect(text(rel + "/SKILL.md")).toContain("disable-model-invocation: true");
     expect(Bun.YAML.parse(text(rel + "/agents/openai.yaml"))).toEqual({
@@ -221,12 +222,7 @@ test("host templates express invocation policy and stop without asserting runtim
   }
   expect(kit.files.has("skills/devnorm/agents/openai.yaml")).toBe(false);
   expect(kit.files.has("hooks/cursor-hooks.json")).toBe(false);
-  expect(JSON.parse(text("hooks/cursor/hooks.json"))).toEqual({
-    version: 1,
-    hooks: { stop: [{ command: "dn hook stop" }] },
-  });
-  expect(
-    JSON.parse(text("hooks/claude-settings.json")).hooks.Stop[0].hooks[0],
-  ).toEqual({ type: "command", command: "dn hook stop" });
-  expect(text("README.md")).toContain("not_run");
+  expect(kit.files.has("hooks/cursor/hooks.json")).toBe(false);
+  expect(kit.files.has("hooks/claude-settings.json")).toBe(false);
+  expect(text("README.md")).toContain("dn verify");
 });

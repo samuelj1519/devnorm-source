@@ -150,7 +150,7 @@ This example takes a checkout change through a fast-forward to local `main`. Ver
 
 6. **Close the task.** Supply a JSON report with the exact `headSha`, a `verified` array of `check` names and `exit` codes, and `gaps`, `unrun` and `uncovered` arrays. Run `dn report check --task T1 --base "$BASE_SHA" --file report.json --require-pass`. Require `deliveryVerdict=pass`. Without `--require-pass` a valid pending report can exit 0. A successful signature command confirms that a verdict was recorded. If authorized, export a handoff with `dn handoff --task T1 --format md`. Verify permission and content before sharing it.
 
-For the optional `--plan-set` mapping, reference required checks in the same stage and target from `behaviors`. See the [manifest example](../kit/docs/workflow.md#use-a-multi-file-plan-and-require-specific-checks). After routing, read `currentCards` first and retain later and specialist duties. Use `--brief` for handoff and the complete records for review.
+For the optional `--plan-set` mapping, reference required checks in the same stage and target from `behaviors`. See the [manifest example](../kit/docs/workflow.md#collect-a-verification-receipt). After routing, read `currentCards` first and retain later and specialist duties. Use `--brief` for handoff and the complete records for review.
 
 ## 4. Verify adoption
 

@@ -232,13 +232,14 @@ test("the first release preserves modern metadata, host policy and complete docu
   });
   for (const file of [
     "skills/devnorm/capabilities.json",
-    "hooks/cursor/hooks.json",
-    ...["adopt", "health", "recall"].map(
+    ...["adopt", "health", "verify-design"].map(
       (id) => "skills/devnorm-" + id + "/agents/openai.yaml",
     ),
   ])
     expect(release.files.has(file), file).toBe(true);
   expect(release.files.has("hooks/cursor-hooks.json")).toBe(false);
+  expect(release.files.has("hooks/cursor/hooks.json")).toBe(false);
+  expect(release.files.has("hooks/claude-settings.json")).toBe(false);
   for (const change of [{ sourceCommit: base }, { sourceTree: base }]) {
     expect((await buildKit(root, { ...opts, ...change })).buildHash).not.toBe(
       release.buildHash,

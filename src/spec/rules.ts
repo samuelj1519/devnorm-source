@@ -79,7 +79,7 @@ export const RULES: RuleSpec[] = [
     appliesSummary:
       "Every incoming task before editing code or running side-effecting operations.",
     requiredGuards: ["priorReview"],
-    cards: ["prior-review", "implement"],
+    cards: ["design", "implement", "debug"],
   },
   {
     id: "prior-design-review",
@@ -89,7 +89,7 @@ export const RULES: RuleSpec[] = [
     appliesSummary:
       "Formal tasks triggered by coreProduct, unknown, irreversible, or guaranteeChange.",
     requiredGuards: ["priorReview"],
-    cards: ["design", "prior-review"],
+    cards: ["design", "verify-design"],
   },
   {
     id: "test-protection",
@@ -99,7 +99,7 @@ export const RULES: RuleSpec[] = [
     appliesSummary:
       "Staged changes via `dn gate commit` or `dn guard tests`. Use `dn guard tests --base REF` for a range.",
     requiredGuards: ["currentProof"],
-    cards: ["implement", "tdd"],
+    cards: ["implement", "debug"],
   },
   {
     id: "formal-review-gate",
@@ -108,7 +108,7 @@ export const RULES: RuleSpec[] = [
     en: "A non-author reviewer in a fresh session checks the exact candidate on a clean copy and personally runs critical paths. Verdict precedence: FAIL (known mandatory failure, still listing gaps) > PENDING (no known failure, missing evidence) > PASS. No retained contributor may sign. If reviewer-authored code or assertions enter the candidate, hand off sign-off to another non-author.",
     appliesSummary: "All formal tasks before acceptance or target integration.",
     requiredGuards: ["independentReview", "currentProof"],
-    cards: ["review", "verify"],
+    cards: ["review"],
   },
   {
     id: "integration-trusted-full",
@@ -124,7 +124,7 @@ export const RULES: RuleSpec[] = [
       "priorReview",
       "independentReview",
     ],
-    cards: ["close"],
+    cards: ["deliver"],
   },
   {
     id: "production-recovery",
@@ -134,7 +134,7 @@ export const RULES: RuleSpec[] = [
     appliesSummary:
       "Production deployments, rollouts, and post-incident recovery.",
     requiredGuards: ["authorized"],
-    cards: ["verify", "incident"],
+    cards: ["deliver", "incident"],
   },
   {
     id: "git-delivery",
@@ -143,17 +143,17 @@ export const RULES: RuleSpec[] = [
     en: "Commit, integrate, tag, push, and install require separate authorization. Task commits check exact staged trees; target updates require trusted full verification of the combined tree; remote pushes are atomic. Read back each pushed ref at its destination. For annotated tags check both the tag object and peeled commit SHA. Preview and preview retries are read-only. Resume the original operation, mode and targets. Query unknown results without resending. Enforce exact old values and fast-forward checks at write time.",
     appliesSummary: "All Git commit, merge, tag, and remote push operations.",
     requiredGuards: ["authorized", "trustedFull"],
-    cards: ["close"],
+    cards: ["deliver"],
   },
   {
     id: "bounded-dispatch",
-    version: 4,
+    version: 5,
     sectionPath: "standard/2-workflow.md",
-    en: "For automated dispatch and metric optimization, a controller atomically claims work and reserves shared budget by project, original task, cause and target. Duplicate notifications trigger no extra calls. Funding and authority are independent. Stop paid work on unknown cost or unknown or insufficient funds. Retain uncertain reservations and query the original operation ID. Retry only with authority and funding plus confirmed absence or a valid original idempotency key. Establish strict task success before comparing efficiency and include failures and rework in cost. Register prevention on a second occurrence.",
+    en: "Record external side-effecting operations with an idempotent operation receipt (`dn op record`) before dispatch and retain uncertain outcomes until verified read-only (`dn op status`). Duplicate notifications trigger no extra calls. Never resend while outcome is `started` or `unknown`; treat both `succeeded` and `failed` as terminal for a given ID and mint a new ID for any authorized retry after a confirmed failure. Establish strict task success before comparing efficiency and include failures and rework in cost.",
     appliesSummary:
-      "Multi-agent dispatch, metric-driven retries, and periodic prevention checks.",
+      "External side effects, idempotent retries, and unknown-outcome recovery via `dn op`.",
     requiredGuards: ["authorized"],
-    cards: ["metrics", "incident"],
+    cards: ["incident"],
   },
 ];
 

@@ -25,7 +25,6 @@
     "release": "bun --no-install scripts/kit/cli.ts release",
     "verify-kit": "bun --no-install scripts/kit/cli.ts verify-kit",
     "vendor:status": "bun --no-install scripts/kit/cli.ts vendor:status",
-    "sentinel": "bun --no-install scripts/kit/cli.ts sentinel",
     "feedback": "bun --no-install scripts/maintainers/feedback.ts",
     "dn": "bun --no-install src/dn/cli.ts"
   },

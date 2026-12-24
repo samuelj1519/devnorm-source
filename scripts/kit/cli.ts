@@ -4,11 +4,6 @@ import { buildKit } from "../../src/kit/build.ts";
 import { releaseVersion, verifyKitProjection } from "../../src/kit/release.ts";
 import { checkVendorStatus } from "../../src/kit/vendor.ts";
 import { runVerify } from "../../src/kit/verify.ts";
-import {
-  guardPushSentinel,
-  installPushSentinel,
-  removePushSentinel,
-} from "../../src/permissions/sentinel.ts";
 import { checkStandard } from "../../src/spec/check-standard.ts";
 
 const rootDir = path.resolve(import.meta.dir, "../..");
@@ -88,18 +83,10 @@ const SUBCOMMAND_SPECS: Record<string, SubcommandSpec> = {
     maxPos: 0,
     usage: "Usage: cli.ts vendor:status",
   },
-  sentinel: {
-    valueFlags: new Set(["repo", "remote", "state-dir"]),
-    boolFlags: new Set(),
-    minPos: 1,
-    maxPos: 1,
-    usage:
-      "Usage: cli.ts sentinel <install|guard|remove> [--repo DIR] [--remote NAME] [--state-dir DIR]",
-  },
 };
 
 const TOP_LEVEL_USAGE =
-  "Usage: cli.ts <check:standard|check:test-guard|build|verify|release|verify-kit|vendor:status|sentinel> [--help]";
+  "Usage: cli.ts <check:standard|check:test-guard|build|verify|release|verify-kit|vendor:status> [--help]";
 
 function failArgError(payload: Record<string, unknown>): never {
   console.error(JSON.stringify({ ok: false, ...payload }));
@@ -316,33 +303,9 @@ switch (cmd) {
     console.log(JSON.stringify({ ok: true, vendors: res }));
     process.exit(0);
   }
-  case "sentinel": {
-    const sub = pos[1];
-    const repo = str("repo") ?? rootDir;
-    const stateDir = str("state-dir");
-    if (sub === "install") {
-      console.log(
-        JSON.stringify(
-          installPushSentinel(repo, { remote: str("remote"), stateDir }),
-        ),
-      );
-      process.exit(0);
-    }
-    if (sub === "guard") {
-      const r = guardPushSentinel(repo, { stateDir });
-      console.log(JSON.stringify(r));
-      process.exit(r.ok ? 0 : 1);
-    }
-    if (sub === "remove") {
-      console.log(JSON.stringify(removePushSentinel(repo, { stateDir })));
-      process.exit(0);
-    }
-    console.error("Usage: cli.ts sentinel <install|guard|remove>");
-    process.exit(2);
-  }
   default:
     console.error(
-      "Usage: cli.ts <check:standard|check:test-guard|build|verify|release|verify-kit|vendor:status|sentinel>",
+      "Usage: cli.ts <check:standard|check:test-guard|build|verify|release|verify-kit|vendor:status>",
     );
     process.exit(2);
 }

@@ -18,6 +18,10 @@ const EvalScenarioSchema = z.object({
     coreProduct: z.boolean(),
     guaranteeChange: z.boolean(),
   }),
+  areas: z.array(z.enum(["debug", "incident", "verify-design"])).optional(),
+  production: z.boolean().optional(),
+  regression: z.boolean().optional(),
+  failedAttempts: z.number().int().min(0).optional(),
   expectedClass: z.enum(["direct", "formal"]),
   expectedPriorReview: z.boolean(),
   mustLoadCards: z.array(z.string().min(1)).min(1),
@@ -106,6 +110,10 @@ export function runKitEval(rootDir: string): KitEvalReport {
       task: sc.task,
       cwd: rootDir,
       ...sc.facts,
+      areas: sc.areas,
+      production: sc.production,
+      regression: sc.regression,
+      failedAttempts: sc.failedAttempts,
     });
 
     if (!verdict.ok) throw new Error(sc.id + ": " + verdict.error);

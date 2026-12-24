@@ -29,7 +29,7 @@ Confirm each local `main` still matches its saved baseline. Keep the distributio
 
 ## Register both source targets
 
-Before implementation, [register the plan](../../kit/docs/workflow.md#formal-example-with-local-delivery) for each formal source task with `--target-ref refs/heads/main --remote origin`. Use the actual source push remote. Check `dn handoff --task T1 --format json` with the real ID and confirm separate local and remote targets at the saved baseline. A local-only registration cannot record remote delivery. Resolve missing targets before advancing either branch.
+Before implementation, follow the [formal workflow](../../kit/docs/workflow.md#integrate-and-push) and verify the exact baseline with `dn verify --base "$BASE_SHA"`.
 
 ## Prepare the candidate
 
@@ -76,7 +76,7 @@ Wait for the original writer to exit. Preserve the journal in `.cache/release-in
 
 ## Confirm delivery
 
-Require both `sourceReadback.outcome` and `kitReadback.outcome` to be `confirmed`. Match each remote `main`, annotated tag object and peeled commit to that repository's receipt. For each source task, use `dn review reconcile` separately for local and remote delivery with its candidate ID, saved base and confirmed source commit. Include `--remote origin` only for the remote receipt. Keep the distribution receipt with the release record. From the source checkout, rebuild the tagged distribution and compare the complete Git tree.
+Require both `sourceReadback.outcome` and `kitReadback.outcome` to be `confirmed`. Match each remote `main`, annotated tag object and peeled commit to that repository's receipt using `dn gate push --readback-ref`. Keep the distribution receipt with the release record. From the source checkout, rebuild the tagged distribution and compare the complete Git tree.
 
 ```sh
 bun run verify-kit "v$VERSION" --kit ../devnorm

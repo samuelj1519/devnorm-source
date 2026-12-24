@@ -62,7 +62,7 @@ describe("Sub-second in-memory build, licenses, and two-repo release / verify-ki
     const tokens = (name: string) =>
       estimateTokens(new TextDecoder().decode(b1.files.get(name)!.bytes));
     const router = "skills/devnorm/SKILL.md";
-    const explicit = ["adopt", "health", "recall"].map(
+    const explicit = ["adopt", "health", "verify-design"].map(
       (id) => "skills/devnorm-" + id + "/SKILL.md",
     );
     const reachable = [router, ...cards, ...explicit];
@@ -99,7 +99,7 @@ describe("Sub-second in-memory build, licenses, and two-repo release / verify-ki
     for (const noticePath of [
       "THIRD_PARTY_NOTICES.md",
       "skills/devnorm/THIRD_PARTY_NOTICES.md",
-      "skills/devnorm-recall/THIRD_PARTY_NOTICES.md",
+      "skills/devnorm-verify-design/THIRD_PARTY_NOTICES.md",
       "skills/devnorm-adopt/THIRD_PARTY_NOTICES.md",
       "skills/devnorm-health/THIRD_PARTY_NOTICES.md",
     ]) {
@@ -186,7 +186,7 @@ describe("Sub-second in-memory build, licenses, and two-repo release / verify-ki
         expect(result.status, result.stderr).toBe(0);
         return JSON.parse(result.stdout);
       };
-      const before = [route(), route("--brief")];
+      const before = route();
       writeFileSync(
         path.join(project, ".devnorm/usage.json"),
         JSON.stringify([
@@ -200,7 +200,7 @@ describe("Sub-second in-memory build, licenses, and two-repo release / verify-ki
       );
       git("add", ".devnorm/usage.json");
       git("commit", "-qm", "legacy project data");
-      expect([route(), route("--brief")]).toEqual(before);
+      expect(route()).toEqual(before);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

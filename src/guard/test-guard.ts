@@ -2,6 +2,20 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import {
+  detectAiAntiPatterns,
+  type AntiPatternFinding,
+  type DiffSnapshot,
+} from "./ai-antipatterns.ts";
+import {
+  evaluateScopeGuard,
+  MAX_SCAN_BYTES,
+  scanSecretsAndPrivatePaths,
+  type ScopeGuardOptions,
+  type ScopeViolation,
+  type SecretFinding,
+  type SecretScanOptions,
+} from "./secrets-scope.ts";
+import {
   changedDiscovery,
   discoverTests,
   isTestFile,
@@ -67,6 +81,9 @@ export interface GuardReport extends Assessment {
   mode: "staged" | "range";
   base: string;
   externalApprovalSources?: ExternalApprovalSource[] | undefined;
+  antiPatterns: AntiPatternFinding[];
+  secretFindings: SecretFinding[];
+  scopeViolations: ScopeViolation[];
 }
 
 const ExceptionEntrySchema = z.object({
@@ -2039,16 +2056,50 @@ export function evaluateTestGuard(
   };
 }
 
+function filterSmallBlobOids(cwd: string, oids: Iterable<string>): Set<string> {
+  const unique = [...new Set(oids)];
+  const allowed = new Set<string>();
+  if (unique.length === 0) return allowed;
+  const res = git(
+    ["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"],
+    {
+      cwd,
+      input: Buffer.from(unique.join("\n") + "\n"),
+    },
+  );
+  if (res.code !== 0) return allowed;
+  for (const line of res.stdout.split("\n")) {
+    if (!line.trim()) continue;
+    const [oid, type, rawSize] = line.split(" ");
+    const size = Number(rawSize);
+    if (
+      oid &&
+      type === "blob" &&
+      Number.isFinite(size) &&
+      size <= MAX_SCAN_BYTES
+    ) {
+      allowed.add(oid);
+    }
+  }
+  return allowed;
+}
+
 export function runGitTestGuard(opts: {
   cwd: string;
   mode: "staged" | "range";
   base?: string | undefined;
   head?: string | undefined;
   allowFile?: string | undefined;
+  antiPatterns?: { mode?: "off" | "warn" | "error" | undefined } | undefined;
+  secretScan?: SecretScanOptions | undefined;
+  scopeGuard?: ScopeGuardOptions | undefined;
 }): GuardReport {
   const repoRoot = resolveGitRepoRoot(opts.cwd) ?? opts.cwd;
   const base = opts.base ?? "HEAD";
   const head = opts.head ?? "HEAD";
+  const antiPatternMode = opts.antiPatterns?.mode ?? "warn";
+  const secretScanEnabled = opts.secretScan?.enabled !== false;
+  const runV2ContentScans = antiPatternMode !== "off" || secretScanEnabled;
   const args = [
     "diff",
     "--no-relative",
@@ -2063,6 +2114,7 @@ export function runGitTestGuard(opts: {
   const inspect = (file: string) => isTestFile(file) || runnerConfig(file);
   const changes = [];
   const ids: string[] = [];
+  const scanCandidateOids: string[] = [];
   for (let i = 0; i < tokens.length - 1;) {
     const [, , src, dst, status] = tokens[i++]!.split(" ");
     const oldFile = tokens[i++]!;
@@ -2077,12 +2129,34 @@ export function runGitTestGuard(opts: {
       (inspect(newFile) || (status.startsWith("R") && oldOid))
         ? dst
         : null;
+    const scanOldOid =
+      runV2ContentScans && !status.startsWith("D") && !/^[AC]/.test(status)
+        ? src
+        : null;
+    const scanNewOid =
+      runV2ContentScans && !status.startsWith("D") ? dst : null;
     if (oldOid) ids.push(oldOid);
     if (newOid) ids.push(newOid);
-    changes.push({ status, oldFile, newFile, isRenameOrCopy, oldOid, newOid });
+    if (scanOldOid && scanOldOid !== oldOid) scanCandidateOids.push(scanOldOid);
+    if (scanNewOid && scanNewOid !== newOid) scanCandidateOids.push(scanNewOid);
+    changes.push({
+      status,
+      oldFile,
+      newFile,
+      isRenameOrCopy,
+      oldOid,
+      newOid,
+      scanOldOid,
+      scanNewOid,
+    });
   }
+  const smallScanOids = filterSmallBlobOids(repoRoot, scanCandidateOids);
+  for (const oid of smallScanOids) ids.push(oid);
   const data = readGitBlobs(repoRoot, ids);
   const pairs: SnapshotPair[] = [];
+  const scanSnapshots: DiffSnapshot[] = [];
+  const seenScanFiles = new Set<string>();
+  const scopeFiles: string[] = [];
   for (const {
     status,
     oldFile,
@@ -2090,6 +2164,8 @@ export function runGitTestGuard(opts: {
     isRenameOrCopy,
     oldOid,
     newOid,
+    scanOldOid,
+    scanNewOid,
   } of changes) {
     const before = oldOid ? data.get(oldOid)!.toString("utf8") : null;
     const after = newOid ? data.get(newOid)!.toString("utf8") : null;
@@ -2118,6 +2194,36 @@ export function runGitTestGuard(opts: {
         discoveryChanged: changedDiscovery(newFile, null, after),
       });
     }
+    scopeFiles.push(status.startsWith("D") ? oldFile : newFile);
+    if (
+      runV2ContentScans &&
+      !status.startsWith("D") &&
+      scanNewOid &&
+      !seenScanFiles.has(newFile)
+    ) {
+      const afterBuf = data.get(scanNewOid);
+      const beforeBuf = scanOldOid ? data.get(scanOldOid) : undefined;
+      const beforeSkippedOrBinary =
+        scanOldOid !== null &&
+        (!beforeBuf ||
+          beforeBuf.length > MAX_SCAN_BYTES ||
+          beforeBuf.includes(0));
+      if (
+        !beforeSkippedOrBinary &&
+        afterBuf &&
+        afterBuf.length <= MAX_SCAN_BYTES &&
+        !afterBuf.includes(0)
+      ) {
+        const scanBefore = beforeBuf ? beforeBuf.toString("utf8") : null;
+        scanSnapshots.push({
+          file: newFile,
+          status,
+          before: scanBefore,
+          after: afterBuf.toString("utf8"),
+        });
+        seenScanFiles.add(newFile);
+      }
+    }
   }
   if (pairs.some((p) => p.discoveryChanged)) {
     const previous = opts.mode === "staged" ? "HEAD" : base;
@@ -2142,12 +2248,35 @@ export function runGitTestGuard(opts: {
     { mode: opts.mode, head },
   );
   const assessment = evaluateTestGuard(pairs, exceptions);
+  const antiPatterns =
+    antiPatternMode === "off"
+      ? []
+      : detectAiAntiPatterns(scanSnapshots, {
+          severity: antiPatternMode === "error" ? "error" : "warning",
+        });
+  const secretFindings = secretScanEnabled
+    ? scanSecretsAndPrivatePaths(scanSnapshots, opts.secretScan)
+    : [];
+  const scopeViolations = evaluateScopeGuard(scopeFiles, opts.scopeGuard);
+  const hasErrorAntiPattern = antiPatterns.some((f) => f.severity === "error");
+  const verdict: Assessment["verdict"] =
+    assessment.violations.length > 0 ||
+    secretFindings.length > 0 ||
+    scopeViolations.length > 0 ||
+    hasErrorAntiPattern
+      ? "fail"
+      : assessment.pending.length > 0
+        ? "pending"
+        : "pass";
   return {
     ...assessment,
-    ok: assessment.verdict === "pass",
+    verdict,
+    ok: verdict === "pass",
     mode: opts.mode,
     base,
-
+    antiPatterns,
+    secretFindings,
+    scopeViolations,
     ...(externalSources.length > 0
       ? { externalApprovalSources: externalSources }
       : {}),

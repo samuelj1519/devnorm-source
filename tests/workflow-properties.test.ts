@@ -1,7 +1,5 @@
-import { Database } from "bun:sqlite";
 import { afterEach, expect, test } from "bun:test";
 import {
-  chmodSync,
   cpSync,
   readFileSync,
   readdirSync,
@@ -13,21 +11,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditProject } from "../src/dn/audit.ts";
 import { runVerify, selectAffectedTests } from "../src/kit/verify.ts";
-import { initBudget, reserveBudget } from "../src/dn/budget.ts";
 import { gateCommit, gateIntegrate, gatePush } from "../src/dn/gates.ts";
-import { createHandoff } from "../src/dn/handoff.ts";
-import { runHealthChecks } from "../src/dn/health.ts";
-import { reconcile } from "../src/dn/reconcile.ts";
-import { checkDeliveryReport } from "../src/dn/report.ts";
-import {
-  handoffReview,
-  openReview,
-  pinCandidate,
-  recordTaskRoute,
-  signReview,
-} from "../src/dn/review.ts";
 import { evaluateRoute, evaluateRouteStrict } from "../src/dn/route.ts";
 import { runGitTestGuard } from "../src/guard/test-guard.ts";
 import { gitOrThrow } from "../src/shared/git.ts";
@@ -69,7 +54,6 @@ function repo(full = "true") {
         fullCmd: [cmd],
         quickCmd: ["true"],
         targetBranches: targets,
-        hooksInstalled: false,
       }),
     );
   mkdirSync(join(cwd, ".devnorm"), { recursive: true });
@@ -92,40 +76,6 @@ function repo(full = "true") {
     if (p.exitCode) throw new Error(p.stderr.toString() + p.stdout.toString());
     return JSON.parse(p.stdout.toString());
   }
-  function route(taskId: string) {
-    expect(
-      recordTaskRoute({
-        ...ctx,
-        taskId,
-        tier: "formal",
-        priorReviewRequired: false,
-        reviewRequired: true,
-      }).ok,
-    ).toBe(true);
-  }
-  function pin(authorSession = "A", taskId?: string) {
-    const c = pinCandidate({ ...ctx, authorSession, taskId });
-    if (!c.ok) throw new Error(JSON.stringify(c));
-    return c;
-  }
-  function review(
-    candidateId: string,
-    reviewerSession: string,
-    verdict: "FAIL" | "PASS" | "PENDING" = "PASS",
-  ) {
-    const r = openReview({
-      ...ctx,
-      candidateId,
-      reviewerSession,
-      baseSha: "start",
-    });
-    expect(r.baseSha).toBe(base);
-    const reviewId = r.reviewId!;
-    expect(signReview({ ...ctx, reviewId, reviewerSession, verdict }).ok).toBe(
-      true,
-    );
-    return reviewId;
-  }
   const push = (sha: string, ref = "HEAD", old = base) =>
     gatePush({
       ...ctx,
@@ -133,17 +83,6 @@ function repo(full = "true") {
       prePushStdin: `${ref} ${sha} refs/heads/main ${old}\n`,
     });
   const integrate = (target = base) => gateIntegrate({ ...ctx, base: target });
-  const report = (headSha: string, exit = 0, unrun: string[] = []) =>
-    checkDeliveryReport({
-      ...ctx,
-      base,
-      rawJson: JSON.stringify({
-        headSha,
-        verified: [{ check: "review sign", exit }],
-        gaps: ["note"],
-        unrun,
-      }),
-    });
   const hooks = ["pre-commit", "pre-push"].map((k) => ".git/hooks/" + k);
   for (const name of hooks)
     put(name, "#!/bin/sh\n# devnorm-managed-hook\nexit 0\n", 0o755);
@@ -157,12 +96,8 @@ function repo(full = "true") {
     policy,
     base,
     cli,
-    route,
-    pin,
-    review,
     push,
     integrate,
-    report,
     hooks,
   };
 }
@@ -345,7 +280,7 @@ test("target policy survives staged and unstaged overrides and missing old objec
 }, 15000);
 
 test("pre-push rejects the entire batch before starting a full check", () => {
-  const { root, ctx, put, save, git, route, pin } = repo();
+  const { root, ctx, put, save, git } = repo();
   const calls = join(root, "launches");
   writeFileSync(calls, "");
   put(
@@ -418,432 +353,6 @@ test("pre-push rejects the entire batch before starting a full check", () => {
     },
   ]);
   expect(readFileSync(calls, "utf8")).toBe("ABABABB");
-  route("T");
-  pin("A", "T");
-  const pending = batch(good, fail);
-  expect(pending.ok).toBe(false);
-  expect(pending.fail?.join()).toContain("missing-non-author-pass-review:T");
-  expect(readFileSync(calls, "utf8")).toBe("ABABABB");
-}, 15000);
-
-for (const multi of [false, true])
-  test(`pre-push checks review obligations after a full command (${multi ? "batch" : "single"})`, () => {
-    const { root, ctx, put, save, git } = repo();
-    const calls = join(root, "launches");
-    const review = join(import.meta.dir, "../src/dn/review.ts");
-    put(
-      config,
-      JSON.stringify({
-        targetBranches: ["main", "stable"],
-        fullCmd: [
-          process.execPath,
-          "--no-install",
-          "-e",
-          `
-      import { appendFileSync } from "node:fs";
-      import { recordTaskRoute } from ${JSON.stringify(review)};
-      appendFileSync(${JSON.stringify(calls)}, "x");
-      const result = recordTaskRoute({ ...${JSON.stringify(ctx)}, taskId:"Later",
-        tier:"formal",priorReviewRequired:false,reviewRequired:true });
-      if (!result.ok) throw new Error(JSON.stringify(result));
-    `,
-        ],
-      }),
-    );
-    const base = save("policy");
-    git("switch", "-qc", "feat");
-    put("work", "new");
-    const head = save("candidate");
-    const result = gatePush({
-      ...ctx,
-      prePush: true,
-      prePushStdin:
-        `HEAD ${head} refs/heads/main ${base}\n` +
-        (multi ? `HEAD ${head} refs/heads/stable ${base}\n` : ""),
-    });
-    expect(result.ok).toBe(false);
-    expect(result.fail?.join()).toContain(
-      "missing-non-author-pass-review:Later",
-    );
-    expect(readFileSync(calls, "utf8")).toBe("x");
-    expect(result.fullChecks).toHaveLength(multi ? 2 : 1);
-    expect(result.fullChecks?.[0]).toMatchObject({
-      ref: "refs/heads/main",
-      status: "executed",
-      exit: 0,
-    });
-    if (multi)
-      expect(result.fullChecks?.[1]).toMatchObject({
-        ref: "refs/heads/stable",
-        status: "not_run",
-        reason: "preflight-failed",
-      });
-  }, 10000);
-
-test("direct target commit enforces the verdict of the pinned index", () => {
-  for (const verdict of ["PASS", "PENDING", "FAIL"] as const) {
-    const { ctx, git, put, route, pin, review } = repo();
-    route("T");
-    put("amount.ts", "export const price=1");
-    git("add", ".");
-    const c = pin();
-    const id = review(c.candidateId, "S", verdict);
-    put("amount.ts", "export const price=2");
-    const g = gateCommit(ctx);
-    expect(g.stagedTree).toBe(c.stagedTree);
-    expect(g.ok).toBe(verdict === "PASS");
-    if (!g.ok) expect(g.fail.join()).toContain(id);
-  }
-}, 15000);
-
-test("default gates, handoff and report preserve failures independently of review order", () => {
-  const {
-    ctx,
-    git,
-    put,
-    save,
-    pin,
-    route,
-    review,
-    push,
-    integrate,
-    report,
-    base,
-  } = repo();
-  const tasks = new Map<string, string>();
-  for (const verdict of ["PASS", "PENDING", "FAIL"] as const)
-    for (const first of flags) {
-      const taskId = verdict + Number(first),
-        expected = verdict.toLowerCase() as Lowercase<typeof verdict>;
-      git("switch", "-qc", taskId, base);
-      route(taskId);
-      put("price.ts", taskId);
-      const head = save(taskId);
-      const c = pin("A", first ? undefined : taskId);
-      expect(c.taskId).toBe(taskId);
-      expect(pin("A", first ? taskId : undefined).candidateId).toBe(
-        c.candidateId,
-      );
-      if (!first) review(c.candidateId, "R");
-      const id = review(c.candidateId, "S", verdict);
-      if (first) review(c.candidateId, "R");
-      if (verdict === "FAIL")
-        expect(
-          signReview({
-            ...ctx,
-            reviewId: id,
-            reviewerSession: "S",
-            verdict: "PASS",
-          }).error,
-        ).toContain("signed-fail");
-      tasks.set(taskId, id);
-      const gate = integrate("start"),
-        pushed = push(head);
-      expect(gate.ok).toBe(verdict === "PASS");
-      expect(gate.delivery?.verdict).toBe(expected);
-      expect(pushed.ok).toBe(verdict === "PASS");
-      if (!pushed.ok) expect(pushed.fail?.join()).toContain(id);
-      expect(report(head)).toMatchObject({
-        schemaValid: true,
-        deliveryVerdict: expected,
-      });
-      expect(initBudget({ ...ctx, taskId, cap: 2, authorized: true }).ok).toBe(
-        true,
-      );
-      expect(
-        reserveBudget({ ...ctx, taskId, opId: "op-" + taskId, cause: "work" })
-          .ok,
-      ).toBe(true);
-    }
-  for (const [taskId, id] of tasks) {
-    const h = createHandoff({ ...ctx, taskId });
-    if (!h.ok) throw new Error(h.error);
-    const s = h.snapshot.stateStore;
-    expect(s.latestCandidate?.taskId).toBe(taskId);
-    for (const rows of [s.reviews, s.openOps, s.budgets]) {
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.every((r) => r.taskId === taskId)).toBe(true);
-    }
-    for (const other of tasks.values())
-      expect(h.markdown.includes(other)).toBe(other === id);
-  }
-}, 30000);
-
-test("real CLI plan binding follows Git bytes across deletion, rename and revision", () => {
-  const { cli, put, git, save, pin, review, integrate, base } = repo();
-  git("switch", "-qc", "work");
-  const taskId = "T";
-  const plan = ["--plan-file", "plan.md"];
-  const record = (args: string[]) =>
-    cli([
-      "route",
-      "--task-id",
-      taskId,
-      "--core-product",
-      "--task",
-      "Price",
-      ...args,
-    ]);
-  const prior = (args: string[]) =>
-    cli([
-      "review",
-      "prior",
-      "--task",
-      taskId,
-      "--author",
-      "A",
-      "--reviewer",
-      "D",
-      "--verdict",
-      "PASS",
-      ...args,
-    ]);
-  expect(record([]).planSource).toBe("unbound");
-  expect(prior([])).toMatchObject({ recorded: false, verdict: "PENDING" });
-  put("plan.md", "核验\n");
-  save("plan");
-  const c = pin();
-  review(c.candidateId, "R");
-  expect(integrate().fail.join()).toContain("plan-mismatch:");
-  const revision = record(plan).routeRevision;
-  expect(prior(plan).recorded).toBe(true);
-  expect(integrate().ok).toBe(false);
-  review(c.candidateId, "R");
-  put("plan.md", "unstaged");
-  expect(integrate("start").ok).toBe(true);
-  expect(integrate(c.headSha).fail.join()).toContain("review-base-mismatch");
-  for (const op of ["change", "rename", "delete", "restore"]) {
-    if (op === "change") put("plan.md", "核验 \n");
-    if (op === "rename") git("mv", "plan.md", "new.md");
-    if (op === "delete") git("rm", "new.md");
-    if (op === "restore") put("plan.md", "核验\n");
-    save(op);
-    review(pin().candidateId, "S");
-    const gate = integrate(base);
-    expect(gate.ok).toBe(op === "restore");
-    if (!gate.ok) expect(gate.fail.join()).toContain("plan-mismatch:T");
-  }
-  expect(record(plan).routeRevision).toBe(revision);
-}, 20000);
-
-test("explicit HEAD and legacy reviews cannot authorize another base or amended commit", () => {
-  for (const legacy of flags) {
-    const { ctx, git, save, put, pin, base, integrate } = repo();
-    git("switch", "-qc", "work");
-    put("x", "x");
-    const head = save("one"),
-      reviewerSession = "R",
-      candidateId = pin().candidateId;
-    const r = openReview({
-      ...ctx,
-      candidateId,
-      reviewerSession,
-      baseSha: "HEAD",
-    });
-    const reviewId = r.reviewId!;
-    expect(
-      signReview({ ...ctx, reviewId, reviewerSession, verdict: "PASS" }).ok,
-    ).toBe(true);
-    if (legacy) {
-      const db = new Database(join(ctx.stateDir, "state.sqlite"));
-      try {
-        db.query("DELETE FROM review_meta WHERE review_id=?").run(reviewId);
-      } finally {
-        db.close();
-      }
-    }
-    expect(integrate(head).ok).toBe(true);
-    expect(integrate(base).fail.join()).toContain("review-base-mismatch");
-    git("commit", "--amend", "-qm", "two");
-    expect(integrate(head).fail.join()).toContain("review-head-mismatch");
-  }
-}, 15000);
-
-test("handoff follows retained contributions through rewrites but not independent reuse", () => {
-  for (const bound of flags) {
-    const { ctx, git, base, save, put, pin, review, route, integrate, push } =
-      repo();
-    git("switch", "-qc", "work");
-    if (bound) route("T");
-    const common =
-      'import {money} from "./money";\nfunction price(input,total){\nif (!input) return null;\nif (!total) return null;\n';
-    put("price.ts", common + "return money(total);}");
-    save("author A");
-    const a = pin();
-    const reviewId = review(a.candidateId, "R", "FAIL");
-    put("tax.ts", "export const tax=amount=>amount*0.3;");
-    expect(
-      handoffReview({ ...ctx, reviewId, reason: "tax", preserveFail: true }),
-    ).toMatchObject({ disqualified: true, preservedVerdict: "FAIL" });
-    const open = (candidateId: string, reviewerSession: string) =>
-      openReview({ ...ctx, candidateId, reviewerSession, baseSha: base });
-    for (const id of [a.candidateId, pin("B").candidateId])
-      expect(open(id, "R").error).toContain("disqualified");
-    const second = save("B adds tax");
-    for (const change of ["successor", "amend", "squash", "rebase"]) {
-      if (change === "amend") git("commit", "--amend", "-qm", "message only");
-      if (change === "squash") {
-        git("switch", "-qc", "combined", base);
-        git("merge", "--squash", "work");
-        git("mv", "tax.ts", "cost.ts");
-        save("combined");
-        git("branch", "-m", "work", "original");
-        git("branch", "-m", "work");
-      }
-      if (change === "rebase") {
-        git("switch", "main");
-        put("parallel.test.ts", "expect(1).toBe(1);");
-        save("parallel");
-        git("switch", "work");
-        git("rebase", "main");
-      }
-      const b = pin("B");
-      expect(
-        git(
-          "show",
-          "HEAD:" +
-            (change === "squash" || change === "rebase" ? "cost.ts" : "tax.ts"),
-        ),
-      ).toContain("amount*0.3");
-      for (const who of bound ? ["A", "B"] : ["B"])
-        expect(open(b.candidateId, who).error).toContain("author");
-      expect(open(b.candidateId, "R").error).toContain("disqualified");
-      expect(open(b.candidateId, "C").ok).toBe(true);
-      if (bound) expect(integrate("main").fail.join()).toContain(reviewId);
-      if (change === "amend") {
-        expect(b.headSha).not.toBe(second);
-        if (!bound) continue;
-        git("branch", "alias");
-        for (const ref of ["HEAD", b.headSha, "refs/heads/alias"])
-          expect(push(b.headSha, ref).fail?.join()).toContain(reviewId);
-      }
-    }
-    if (!bound) continue;
-    for (const name of ["price.ts", "other.ts"]) {
-      git("switch", "-qc", "other-" + name, base);
-      route(name);
-      put(name, common + "return money(total+1);}");
-      save(name);
-      review(pin("Z").candidateId, "R");
-      expect(integrate().ok).toBe(true);
-    }
-  }
-}, 30000);
-
-test("receipts follow the landed object across worktrees and repeated observations", () => {
-  const { ctx, root, git, put, base, save, pin, review, route } = repo();
-  const taskId = "landed",
-    other = join(root, "other");
-  git("switch", "-qc", "feature");
-  route(taskId);
-  put("tax.ts", "export const rate=0.3;");
-  const landed = save("rate");
-  const { candidateId } = pin();
-  review(candidateId, "R");
-  git("worktree", "add", "-qb", "other", other, base);
-  git("-C", other, "commit", "-qm", "unrelated", "--allow-empty");
-  const receipt = (cwd: string, sha: string) =>
-    reconcile({ ...ctx, cwd, taskId, candidateId, landed: sha });
-  for (const cwd of [ctx.cwd, other])
-    expect(receipt(cwd, landed).error).toBe("target-readback-mismatch");
-  git("switch", "main");
-  git("merge", "--ff-only", "feature");
-  const first = receipt(other, landed);
-  expect(first).toMatchObject({
-    ok: true,
-    remaining: [],
-    receipt: { landed, tree: git("rev-parse", "main^{tree}") },
-  });
-  for (const cwd of [ctx.cwd, other]) {
-    expect(receipt(cwd, base).error).toBe("target-readback-mismatch");
-    expect(receipt(cwd, landed)).toMatchObject({
-      repeated: true,
-      receipt: JSON.parse(JSON.stringify(first.receipt)),
-    });
-  }
-}, 15000);
-
-test("health and closure distinguish missing checks, disabled hooks, stale inputs and reminders", () => {
-  const { ctx, env, put, hooks, cli, report, base } = repo();
-  env.DEVNORM_STATE_DIR = "";
-  cli(["health", "open", "--cycle", "c"]);
-  const sub = join(ctx.cwd, ".devnorm", "nested");
-  mkdirSync(sub);
-  for (const [i, cwd] of [ctx.cwd, sub, join(ctx.cwd, ".devnorm")].entries()) {
-    const finding = cli([
-      "health",
-      "finding",
-      "--cwd",
-      cwd,
-      "--cycle",
-      "c",
-      "--class",
-      "drift",
-      "--summary",
-      "repeat",
-    ]);
-    expect(finding).toMatchObject({
-      classOccurrences: i + 1,
-      requiresPrevention: i > 0,
-    });
-  }
-  for (const failed of flags)
-    for (const missing of flags) {
-      const cmds = [
-        failed ? "false" : "true",
-        missing ? join(ctx.cwd, "absent") : "true",
-      ];
-      put(
-        config,
-        JSON.stringify({
-          hooksInstalled: missing,
-          healthCmds: cmds.map((program, i) => ({
-            name: "cmd" + i,
-            cmd: [program],
-          })),
-        }),
-      );
-      const status = failed ? "failed" : missing ? "partial" : "passed";
-      expect(runHealthChecks({ cwd: join(ctx.cwd, ".devnorm") })).toMatchObject(
-        {
-          ok: true,
-          report: {
-            status,
-            notRunCount: Number(missing),
-            failedCount: Number(failed),
-          },
-        },
-      );
-      for (const hook of hooks) {
-        chmodSync(join(ctx.cwd, hook), missing ? 0o644 : 0o755);
-        const audit = auditProject(ctx);
-        if (!audit.ok) throw new Error(audit.error);
-        expect(
-          audit.report.uncovered.some((g) =>
-            g.startsWith("config-hooksInstalled-mismatch"),
-          ),
-        ).toBe(missing);
-        expect(report(base, Number(failed))).toMatchObject({
-          hooksActuallyInstalled: !missing,
-          deliveryVerdict: failed || missing ? "fail" : "pass",
-        });
-        expect(report(base, Number(failed), ["host"])).toMatchObject({
-          deliveryVerdict: failed ? "fail" : "pending",
-        });
-        chmodSync(join(ctx.cwd, hook), 0o755);
-      }
-    }
-  expect(report("a".repeat(40))).toMatchObject({
-    headMatches: false,
-    deliveryVerdict: "fail",
-  });
-  const [bin, ...args] = ["dn", "hook", "stop"];
-  expect(bin).toBe("dn");
-  for (const payload of ["", "{}", '{"exit":1}']) {
-    const reminder = cli(args, payload);
-    expect(reminder).toMatchObject({ hook: "stop", ok: true });
-    expect(reminder).not.toHaveProperty("deliveryVerdict");
-  }
 }, 15000);
 
 test("verification cache binds clean Git state and resolved target on each invocation", async () => {

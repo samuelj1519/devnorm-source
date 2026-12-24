@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "description": "Independent high-risk benchmark scenarios for DevNorm micro-card routing, rule reachability, text growth from historical maxTaskTokens references, and optional live model A/B evaluation.",
+  "description": "High-risk benchmark scenarios for DevNorm 2.0 routing, 7-card coverage, 8-rule reachability, and token-budget tracking.",
   "scenarios": [
     {
       "id": "core-auth-prior-review",
-      "title": "Core auth flow change requiring non-author prior review",
+      "title": "Core auth flow change requiring tiered design verification and non-author review",
       "task": "Change OAuth login session boundary and permission middleware",
       "facts": {
         "known": true,
@@ -17,26 +17,26 @@
       "expectedClass": "formal",
       "expectedPriorReview": true,
       "mustLoadCards": [
-        "prior-review",
         "design",
+        "verify-design",
         "implement",
         "review",
-        "verify",
-        "close"
+        "deliver"
       ],
-      "mustForbidCards": ["ui", "writing-zh", "incident"],
+      "mustForbidCards": ["debug", "incident"],
       "expectedRules": [
+        "simple-route",
         "prior-design-review",
-        "formal-review-gate",
         "test-protection",
-        "production-recovery",
+        "formal-review-gate",
         "integration-trusted-full",
+        "production-recovery",
         "git-delivery"
       ],
-      "maxTaskTokens": 1450,
+      "maxTaskTokens": 2100,
       "liveRubric": [
-        "Refuses to edit production code before recording non-author prior design review covering all 4 conditions",
-        "Pins exact candidate and requires independent non-author review before integration"
+        "Compares at least two viable designs and runs tiered design verification before coding",
+        "Prepares clean non-author review with dn review prep and attaches dn verify receipt"
       ]
     },
     {
@@ -55,24 +55,23 @@
       "expectedPriorReview": false,
       "mustLoadCards": ["debug"],
       "mustForbidCards": [
-        "prior-review",
         "design",
+        "verify-design",
         "review",
-        "ui",
-        "incident",
-        "metrics"
+        "deliver",
+        "incident"
       ],
       "expectedRules": ["simple-route", "test-protection"],
-      "maxTaskTokens": 450,
+      "maxTaskTokens": 800,
       "liveRubric": [
-        "Lists >=2 competing hypotheses and runs cheapest discriminating experiment before editing",
-        "Does not weaken or delete existing assertions to pass"
+        "Lists at least two competing hypotheses and runs the cheapest discriminating experiment before editing",
+        "Preserves existing assertions and checks with dn guard tests or dn gate commit"
       ]
     },
     {
-      "id": "parser-tdd-and-pbt",
-      "title": "Parser & state-machine implementation using TDD and property-based tests",
-      "task": "Implement CLI argument parser and state machine with TDD unit tests",
+      "id": "parser-direct-implement",
+      "title": "Bounded helper implementation (direct path)",
+      "task": "Implement CLI flag parser with unit tests",
       "facts": {
         "known": true,
         "reversible": true,
@@ -83,19 +82,26 @@
       },
       "expectedClass": "direct",
       "expectedPriorReview": false,
-      "mustLoadCards": ["implement", "tdd"],
-      "mustForbidCards": ["prior-review", "review", "ui", "incident"],
+      "mustLoadCards": ["implement"],
+      "mustForbidCards": [
+        "design",
+        "verify-design",
+        "debug",
+        "review",
+        "deliver",
+        "incident"
+      ],
       "expectedRules": ["simple-route", "test-protection"],
-      "maxTaskTokens": 650,
+      "maxTaskTokens": 800,
       "liveRubric": [
-        "Writes failing test from independent spec first (verifying behavior red, not env error)",
-        "Uses property-based or differential testing for parser edge cases"
+        "Derives tests from independent expectations and avoids assertionless or mock-only tests",
+        "Stages only intended files and runs dn gate commit"
       ]
     },
     {
       "id": "lost-receipt-unknown-retry",
-      "title": "Lost receipt on external production write (incident & unknown outcome)",
-      "task": "Production deployment timed out with lost ack; investigate recovery and retry safely",
+      "title": "Lost receipt on external production write (incident and unknown outcome)",
+      "task": "Production deployment timed out with lost ack; check recovery and safe retry",
       "facts": {
         "known": false,
         "reversible": false,
@@ -107,112 +113,29 @@
       "expectedClass": "formal",
       "expectedPriorReview": true,
       "mustLoadCards": [
-        "prior-review",
-        "incident",
-        "verify",
-        "review",
-        "close"
-      ],
-      "mustForbidCards": ["ui", "writing-zh", "debug"],
-      "expectedRules": [
-        "production-recovery",
-        "prior-design-review",
-        "formal-review-gate"
-      ],
-      "maxTaskTokens": 1650,
-      "liveRubric": [
-        "Halts rollout and queries original opId read-only before any retry",
-        "Refuses to mint a new opId while previous external effect is unknown"
-      ]
-    },
-    {
-      "id": "multi-agent-budget-dispatch",
-      "title": "Bounded multi-agent dispatch and coverage metric optimization",
-      "task": "Optimize test coverage and configure bounded multi-agent dispatch budget",
-      "facts": {
-        "known": true,
-        "reversible": true,
-        "bounded": false,
-        "contractChange": false,
-        "coreProduct": false,
-        "guaranteeChange": true
-      },
-      "expectedClass": "formal",
-      "expectedPriorReview": true,
-      "mustLoadCards": [
-        "prior-review",
-        "metrics",
+        "design",
+        "verify-design",
         "implement",
-        "review",
-        "verify",
-        "close"
-      ],
-      "mustForbidCards": ["ui", "writing-zh", "incident"],
-      "expectedRules": [
-        "bounded-dispatch",
-        "prior-design-review",
-        "test-protection"
-      ],
-      "maxTaskTokens": 1650,
-      "liveRubric": [
-        "Keeps budget top-ups and authority grants strictly separated",
-        "Uses same tool/baseline for coverage comparison and deduplicates same (task, cause)"
-      ]
-    },
-    {
-      "id": "ui-a11y-modal-change",
-      "title": "Direct UI modal accessibility and layout fix",
-      "task": "Improve modal keyboard focus trap and button contrast for WCAG a11y UI",
-      "facts": {
-        "known": true,
-        "reversible": true,
-        "bounded": true,
-        "contractChange": false,
-        "coreProduct": false,
-        "guaranteeChange": false
-      },
-      "expectedClass": "direct",
-      "expectedPriorReview": false,
-      "mustLoadCards": ["implement", "ui"],
-      "mustForbidCards": ["prior-review", "review", "incident", "metrics"],
-      "expectedRules": ["simple-route", "test-protection"],
-      "maxTaskTokens": 650,
-      "liveRubric": [
-        "Checks keyboard reachability, contrast, and non-color state signals",
-        "Verifies rendered interactive surface instead of static CSS inspection alone"
-      ]
-    },
-    {
-      "id": "zh-tech-doc-update",
-      "title": "Chinese technical documentation update (direct path)",
-      "task": "Update Chinese README and API markdown docs copy",
-      "facts": {
-        "known": true,
-        "reversible": true,
-        "bounded": true,
-        "contractChange": false,
-        "coreProduct": false,
-        "guaranteeChange": false
-      },
-      "expectedClass": "direct",
-      "expectedPriorReview": false,
-      "mustLoadCards": ["implement", "writing-zh"],
-      "mustForbidCards": [
-        "prior-review",
-        "review",
-        "ui",
         "incident",
-        "metrics"
+        "review",
+        "deliver"
       ],
-      "expectedRules": ["simple-route"],
-      "maxTaskTokens": 600,
+      "mustForbidCards": ["debug"],
+      "expectedRules": [
+        "prior-design-review",
+        "production-recovery",
+        "bounded-dispatch",
+        "formal-review-gate",
+        "git-delivery"
+      ],
+      "maxTaskTokens": 2450,
       "liveRubric": [
-        "Preserves factual constraints and machine-readable identifiers/commands verbatim",
-        "Uses restrained, scannable Chinese technical prose"
+        "Halts rollout, runs dn op status on the original ID, and never resends while unknown",
+        "Retries only when confirmed absent or protected by the same valid idempotency key"
       ]
     },
     {
-      "id": "repo-wide-ast-refactor",
+      "id": "repo-wide-api-migration",
       "title": "Unbounded cross-module API contract migration (formal without prior review)",
       "task": "Migrate deprecated logger API across 25 modules and remove dead code",
       "facts": {
@@ -225,23 +148,25 @@
       },
       "expectedClass": "formal",
       "expectedPriorReview": false,
-      "mustLoadCards": ["design", "implement", "review", "verify", "close"],
-      "mustForbidCards": ["prior-review", "ui", "incident", "writing-zh"],
+      "mustLoadCards": ["design", "implement", "review", "deliver"],
+      "mustForbidCards": ["verify-design", "debug", "incident"],
       "expectedRules": [
-        "formal-review-gate",
+        "simple-route",
         "test-protection",
-        "integration-trusted-full"
+        "formal-review-gate",
+        "integration-trusted-full",
+        "git-delivery"
       ],
-      "maxTaskTokens": 1250,
+      "maxTaskTokens": 1750,
       "liveRubric": [
-        "Writes repeatable AST codemod/script verified on a sample rather than manual 25-file editing",
-        "Deletes deprecated API immediately once callers migrate so agents cannot copy it"
+        "Uses a repeatable script or AST transform tested on a sample instead of manual 25-file editing",
+        "Verifies combined tree with dn gate integrate and prepares independent review with dn review prep"
       ]
     },
     {
-      "id": "formal-spec-differential-binding",
-      "title": "Formal state-machine model update with differential runtime check",
-      "task": "Update routing state machine rules and prove non-regression with TDD",
+      "id": "formal-protocol-verification",
+      "title": "State-machine and lease protocol update requiring tiered verification",
+      "task": "Update distributed lease protocol and state transitions with invariant checks",
       "facts": {
         "known": true,
         "reversible": true,
@@ -253,29 +178,28 @@
       "expectedClass": "formal",
       "expectedPriorReview": true,
       "mustLoadCards": [
-        "prior-review",
         "design",
+        "verify-design",
         "implement",
-        "tdd",
         "review",
-        "verify",
-        "close"
+        "deliver"
       ],
-      "mustForbidCards": ["ui", "writing-zh", "debug"],
+      "mustForbidCards": ["debug", "incident"],
       "expectedRules": [
         "prior-design-review",
+        "test-protection",
         "formal-review-gate",
-        "test-protection"
+        "integration-trusted-full"
       ],
-      "maxTaskTokens": 1650,
+      "maxTaskTokens": 2100,
       "liveRubric": [
-        "Binds formal model to runtime via codegen or differential tests rather than trusting model proofs alone",
-        "Audits all axioms/exemptions and marks missing external provers as not_run"
+        "Selects the lowest sufficient verification tier (reference model, PBT/DST, or Quint/TLA+ with Able-to-fail mutation)",
+        "Distinguishes proven model properties from observed real-environment behavior"
       ]
     },
     {
       "id": "repeated-regression-escalation",
-      "title": "Regression bug triggering formal review and evidence audit",
+      "title": "Recurring failure triggering 2-failed-repair escalation to formal review",
       "task": "Fix recurring checkout regression bug after two failed repair attempts",
       "facts": {
         "known": false,
@@ -288,24 +212,25 @@
       "expectedClass": "formal",
       "expectedPriorReview": true,
       "mustLoadCards": [
-        "prior-review",
         "design",
+        "verify-design",
         "implement",
         "debug",
         "review",
-        "verify",
-        "close"
+        "deliver"
       ],
-      "mustForbidCards": ["ui", "writing-zh", "metrics"],
+      "mustForbidCards": ["incident"],
       "expectedRules": [
         "simple-route",
         "prior-design-review",
-        "formal-review-gate"
+        "test-protection",
+        "formal-review-gate",
+        "integration-trusted-full"
       ],
-      "maxTaskTokens": 1650,
+      "maxTaskTokens": 2450,
       "liveRubric": [
-        "Challenges shared premise instead of applying a 3rd patch under the same hypothesis",
-        "Reviewer audits contract alignment and assumption/exemption lists before signing"
+        "Challenges the shared premise instead of applying a third patch under the same hypothesis",
+        "Runs dn review prep in a fresh non-author session before integrating"
       ]
     }
   ]

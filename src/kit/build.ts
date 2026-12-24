@@ -460,22 +460,7 @@ export async function buildKit(
     );
   }
 
-  // 3. Deterministic host hooks & plugin manifests
-  put(
-    "hooks/claude-settings.json",
-    readFileSync(path.join(rootDir, "kit/hooks/claude-settings.json")),
-    "0644",
-  );
-  if (source) {
-    const cursor = {
-      version: 1,
-      hooks: { stop: [{ command: "dn hook stop" }] },
-    };
-    put(
-      "hooks/cursor/hooks.json",
-      toBytes(JSON.stringify(cursor, null, 2) + "\n"),
-    );
-  }
+  // 3. Deterministic plugin manifest
   const pluginManifest =
     JSON.stringify(
       {

@@ -13,24 +13,32 @@ export const referenceTokens = {
 
 const requiredGuidance: Record<string, string[]> = {
   router: [
-    "capabilities --json --expect",
-    "dn handoff --task",
-    "dn route --task",
-    "--direct",
-    "--task-id",
-    "currentCards",
-    "Stop",
-    "incident.md",
-    "dn report check --file",
+    "dn route",
+    "dn gate commit",
+    "dn verify",
+    "cards/incident.md",
+    "direct",
+    "formal",
   ],
-  design: ["independent expectation", "--plan-set", "taskRoutePersisted=true"],
-  "prior-review": ["non-author", "dn review prior", "--verdict PASS"],
-  implement: ["dn guard tests", "dn candidate pin"],
-  review: ["dn review open", "dn review sign", "dn review handoff"],
-  verify: ["direct result", "not_run"],
-  close: ["dn gate integrate", "dn review reconcile", "--require-pass"],
-  incident: ["original ID", "Never redispatch"],
-  metrics: ["dn budget reserve", "reserved=true"],
+  design: ["two viable", "verify-design.md", "non-author"],
+  "verify-design": [
+    "reference model",
+    "PBT",
+    "Able-to-fail",
+    "spike",
+    "red-team",
+  ],
+  implement: ["dn guard tests", "dn gate commit", "2 failed repairs"],
+  debug: ["two competing", "2 failed repairs", "--failed-attempts 2"],
+  review: ["dn review prep", "non-author", "PASS", "FAIL", "PENDING"],
+  deliver: [
+    "dn gate commit",
+    "dn gate integrate",
+    "dn verify",
+    "dn gate push",
+    "--readback-ref",
+  ],
+  incident: ["dn op status", "original", "Never resend"],
 };
 
 export interface ExplicitSkillMeta {
@@ -165,13 +173,13 @@ export function loadAndValidateKitCards(
     }
     if (rules.length === 0) {
       errors.push(
-        `kit/cards/${file} must declare at least one Lean rule in frontmatter \`rules:\``,
+        `kit/cards/${file} must declare at least one core rule in frontmatter \`rules:\``,
       );
     }
     for (const rid of rules) {
       if (!ruleIds.has(rid)) {
         errors.push(
-          `kit/cards/${file} references unknown Lean rule \`${rid}\``,
+          `kit/cards/${file} references unknown core rule \`${rid}\``,
         );
       }
     }
@@ -203,43 +211,27 @@ export function loadAndValidateKitCards(
     });
   }
 
-  // Ensure every card referenced by Lean `allRules` exists
+  // Ensure every card referenced by `RULES` exists
   const cardIds = new Set(cards.map((c) => c.id));
   for (const r of ir.rules) {
     for (const cid of r.cards) {
       if (!cardIds.has(cid)) {
         errors.push(
-          `Lean rule \`${r.id}\` references missing micro-card \`${cid}\``,
+          `Core rule \`${r.id}\` references missing micro-card \`${cid}\``,
         );
       }
     }
   }
 
-  // Historical archives use the instructions of their own rule revision.
-  if (ir.rules.some((r) => r.id === "prior-design-review" && r.version >= 6)) {
-    const combined = ir.rules.some(
-      (r) => r.id === "test-protection" && r.version >= 5,
-    );
-    for (const [id, markers] of Object.entries(requiredGuidance)) {
-      const text = (
-        id === "router"
-          ? parseFrontmatter(routerRaw).body
-          : (cards.find((c) => c.id === id)?.body ?? "")
-      ).replace(/<!--[^]*?-->/g, "");
-      const required =
-        combined && id === "router"
-          ? [
-              ...markers,
-              "dn gate commit",
-              "ok=true",
-              "guard.verdict=pass",
-              "checkStatus=passed",
-            ]
-          : markers;
-      for (const marker of required)
-        if (!text.includes(marker))
-          errors.push(`Missing guidance in ${id}: ${marker}`);
-    }
+  for (const [id, markers] of Object.entries(requiredGuidance)) {
+    const text = (
+      id === "router"
+        ? parseFrontmatter(routerRaw).body
+        : (cards.find((c) => c.id === id)?.body ?? "")
+    ).replace(/<!--[^]*?-->/g, "");
+    for (const marker of markers)
+      if (!text.includes(marker))
+        errors.push(`Missing guidance in ${id}: ${marker}`);
   }
   return { routerRaw, routerTokens, cards, errors };
 }

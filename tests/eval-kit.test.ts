@@ -16,15 +16,12 @@ describe("devnorm micro-card eval suite", () => {
     expect(report.ok).toBe(true);
     expect(report.scenarios.map((s) => s.id).sort()).toEqual([
       "core-auth-prior-review",
-      "formal-spec-differential-binding",
+      "formal-protocol-verification",
       "lost-receipt-unknown-retry",
-      "multi-agent-budget-dispatch",
-      "parser-tdd-and-pbt",
+      "parser-direct-implement",
       "repeated-regression-escalation",
-      "repo-wide-ast-refactor",
+      "repo-wide-api-migration",
       "simple-localized-bugfix",
-      "ui-a11y-modal-change",
-      "zh-tech-doc-update",
     ]);
     expect(report.passedScenarios).toBe(report.scenarios.length);
     expect(

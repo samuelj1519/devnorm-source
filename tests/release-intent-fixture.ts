@@ -81,8 +81,6 @@ function makeEnv(root: string) {
 async function buildBaseLayout(
   root: string,
   env: Record<string, string | undefined>,
-  reviewTasks?: string[],
-  mode?: "missing" | "removed",
 ) {
   const source = join(root, "源 '仓");
   const kit = join(root, "编译 仓");
@@ -124,27 +122,10 @@ async function buildBaseLayout(
     join(source, "node_modules"),
     "dir",
   );
-  if (mode === "missing" || mode === "removed") {
-    mkdirSync(join(source, ".devnorm"));
-    writeFileSync(
-      join(source, ".devnorm/config.json"),
-      JSON.stringify({ requireReleaseReview: true }),
-    );
-  }
-  if (reviewTasks) {
-    mkdirSync(join(source, ".devnorm"));
-    writeFileSync(
-      join(source, ".devnorm/config.json"),
-      JSON.stringify({
-        releaseReview: { version, tasks: reviewTasks },
-      }),
-    );
-  }
   git(source, "add", ".");
   git(source, "commit", "-m", "base");
   const guardBase = git(source, "rev-parse", "HEAD");
   git(source, "push", "-u", "upstream", "main");
-  if (mode === "removed") git(source, "rm", ".devnorm/config.json");
   git(source, "commit", "--allow-empty", "-m", "intermediate");
   const mid = git(source, "rev-parse", "HEAD");
   git(source, "commit", "--allow-empty", "-m", "candidate");
@@ -193,10 +174,7 @@ async function buildBaseLayout(
   return { guardBase, mid, sourceCommit, tree };
 }
 
-export async function fixture(
-  reviewTasks?: string[],
-  mode?: "missing" | "removed",
-) {
+export async function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "dn-intent-")));
   roots.push(root);
   const source = join(root, "源 '仓");
@@ -208,36 +186,18 @@ export async function fixture(
     return gitOrThrow(args, { cwd, env }).trim();
   }
 
-  let meta: {
-    guardBase: string;
-    mid: string;
-    sourceCommit: string;
-    tree: string;
-  };
-  if (reviewTasks === undefined && mode === undefined) {
-    if (!baseTemplate) {
-      const tplRoot = realpathSync(
-        mkdtempSync(join(tmpdir(), "dn-intent-tpl-")),
-      );
-      const tplMeta = await buildBaseLayout(tplRoot, makeEnv(tplRoot));
-      baseTemplate = { root: tplRoot, ...tplMeta };
-    }
-    cloneDir(join(baseTemplate.root, "源 '仓"), source);
-    cloneDir(join(baseTemplate.root, "编译 仓"), kit);
-    cloneDir(join(baseTemplate.root, "s.git"), s);
-    cloneDir(join(baseTemplate.root, "k.git"), k);
-    git(source, "remote", "set-url", "upstream", s);
-    git(kit, "remote", "set-url", "delivery", k);
-    meta = {
-      guardBase: baseTemplate.guardBase,
-      mid: baseTemplate.mid,
-      sourceCommit: baseTemplate.sourceCommit,
-      tree: baseTemplate.tree,
-    };
-  } else {
-    meta = await buildBaseLayout(root, env, reviewTasks, mode);
+  if (!baseTemplate) {
+    const tplRoot = realpathSync(mkdtempSync(join(tmpdir(), "dn-intent-tpl-")));
+    const tplMeta = await buildBaseLayout(tplRoot, makeEnv(tplRoot));
+    baseTemplate = { root: tplRoot, ...tplMeta };
   }
-  const { guardBase, mid, sourceCommit, tree } = meta;
+  cloneDir(join(baseTemplate.root, "源 '仓"), source);
+  cloneDir(join(baseTemplate.root, "编译 仓"), kit);
+  cloneDir(join(baseTemplate.root, "s.git"), s);
+  cloneDir(join(baseTemplate.root, "k.git"), k);
+  git(source, "remote", "set-url", "upstream", s);
+  git(kit, "remote", "set-url", "delivery", k);
+  const { guardBase, mid, sourceCommit, tree } = baseTemplate;
 
   const args = [
     "bun",

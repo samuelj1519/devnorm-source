@@ -28,19 +28,19 @@ Write down the starting state, the forbidden outcomes and how to stop the experi
 
 ## Register and resume
 
-Registration writes to the project ledger. Use a task branch in an [initialized project](templates/adoption.md) with a local `main` branch. Verify the target, authority and unused ID first.
+From a task branch in an [initialized project](templates/adoption.md) with a local `main` branch, inspect the route, collect a receipt and prepare an independent review copy.
 
 ```sh
-dn route --task "Retry checkout after a timeout" --core-product \
-  --task-id T1 --plan-file plan.md --target-ref refs/heads/main
+dn route --task "Retry checkout after a timeout" --core-product
 ```
 
-Expect `class=formal`, `prior_review=true` and `taskRoutePersisted=true`. Save the task ID, revision and plan digest. If registration is interrupted, inspect the original task before trying again.
+Expect `class=formal` and `prior_review=true`. Before editing, verify the retry design against all three provider states (`started`/`unknown`/`succeeded|failed`).
 
 ```sh
-dn handoff --task T1 --brief
+dn verify --mode quick
+dn review prep --base main
 ```
 
-Follow `resume.action` and read the current cards. An independent reviewer should check the plan against all three provider states before implementation. Test the exact candidate, then verify the target that received it. A successful push alone says nothing about duplicate charges.
+Test the exact candidate, then verify the target that received it. A successful push alone says nothing about duplicate charges.
 
-For the complete review and delivery commands, see the [formal walkthrough](kit/docs/workflow.md#formal-example-with-local-delivery).
+For the complete review and delivery commands, see the [formal walkthrough](kit/docs/workflow.md#integrate-and-push).

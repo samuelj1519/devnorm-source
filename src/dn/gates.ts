@@ -1,8 +1,3 @@
-import { fullCheck } from "./full-check.ts";
-import { runCheckedStep } from "../shared/diagnostic.ts";
-import { withWaitProgress } from "../shared/wait-progress.ts";
-import { evaluateDelivery } from "./delivery.ts";
-export { evaluateDelivery } from "./delivery.ts";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -15,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { runGitTestGuard } from "../guard/test-guard.ts";
-import { guardPushSentinel } from "../permissions/sentinel.ts";
+import { runCheckedStep } from "../shared/diagnostic.ts";
 import {
   getHeadCommit,
   getStagedTree,
@@ -25,30 +20,7 @@ import {
   resolveGitRepoRoot,
   resolvePushRemoteUrl,
 } from "../shared/git.ts";
-export const RoleTierSchema = z.enum(["deep", "balanced", "fast"]);
-export type RoleTier = z.infer<typeof RoleTierSchema>;
-
-export const RoleReasoningSchema = z.enum(["high", "medium", "low"]);
-export type RoleReasoning = z.infer<typeof RoleReasoningSchema>;
-
-export const RoleConfigSchema = z
-  .object({
-    tier: RoleTierSchema.optional(),
-    model: z.string().trim().min(1).optional(),
-    reasoning: RoleReasoningSchema.optional(),
-  })
-  .strict();
-export type RoleConfig = z.infer<typeof RoleConfigSchema>;
-
-export const RolesMapSchema = z
-  .object({
-    design: RoleConfigSchema.optional(),
-    implement: RoleConfigSchema.optional(),
-    review: RoleConfigSchema.optional(),
-    research: RoleConfigSchema.optional(),
-  })
-  .strict();
-export type RolesMap = z.infer<typeof RolesMapSchema>;
+import { withWaitProgress } from "../shared/wait-progress.ts";
 
 export const HealthCheckConfigSchema = z
   .object({
@@ -63,50 +35,59 @@ export const HealthCheckConfigSchema = z
   .strict();
 export type HealthCheckConfig = z.infer<typeof HealthCheckConfigSchema>;
 
-export const ProjectConfigSchema = z.object({
-  requireReleaseReview: z.boolean().optional(),
-  releaseReview: z
-    .object({
-      version: z.string().min(1),
-      tasks: z
-        .array(z.string().trim().min(1))
-        .min(1)
-        .refine(
-          (tasks) => new Set(tasks).size === tasks.length,
-          "duplicate release task",
-        ),
-    })
-    .strict()
-    .optional(),
-  commitCmd: z.array(z.string().min(1)).min(1).optional(),
-  fixCmd: z.array(z.string().min(1)).min(1).optional(),
-  quickCmd: z.array(z.string().min(1)).min(1).optional(),
-  reuseFull: z.boolean().optional(),
-  fullCmd: z.array(z.string().min(1)).min(1).optional(),
-  healthCmds: z
-    .array(HealthCheckConfigSchema)
-    .min(1)
-    .max(10)
-    .superRefine((items, ctx) => {
-      const seen = new Set<string>();
-      for (let i = 0; i < items.length; i++) {
-        const name = items[i]!.name;
-        if (seen.has(name)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [i, "name"],
-            message: `duplicate healthCmds name: ${name}`,
-          });
+export const AntiPatternConfigSchema = z
+  .object({
+    mode: z.enum(["off", "warn", "error"]).optional(),
+  })
+  .strict();
+
+export const SecretScanConfigSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    allowPaths: z.array(z.string().min(1)).optional(),
+    allowPatterns: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+
+export const ScopeGuardConfigSchema = z
+  .object({
+    allowPaths: z.array(z.string().min(1)).optional(),
+    maxFiles: z.number().int().positive().optional(),
+  })
+  .strict();
+
+export const ProjectConfigSchema = z
+  .object({
+    commitCmd: z.array(z.string().min(1)).min(1).optional(),
+    fixCmd: z.array(z.string().min(1)).min(1).optional(),
+    quickCmd: z.array(z.string().min(1)).min(1).optional(),
+    fullCmd: z.array(z.string().min(1)).min(1).optional(),
+    healthCmds: z
+      .array(HealthCheckConfigSchema)
+      .min(1)
+      .max(10)
+      .superRefine((items, ctx) => {
+        const seen = new Set<string>();
+        for (let i = 0; i < items.length; i++) {
+          const name = items[i]!.name;
+          if (seen.has(name)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [i, "name"],
+              message: `duplicate healthCmds name: ${name}`,
+            });
+          }
+          seen.add(name);
         }
-        seen.add(name);
-      }
-    })
-    .optional(),
-  allowFile: z.string().min(1).optional(),
-  hooksInstalled: z.boolean().optional(),
-  targetBranches: z.array(z.string().trim().min(1)).min(1).optional(),
-  roles: RolesMapSchema.optional(),
-});
+      })
+      .optional(),
+    allowFile: z.string().min(1).optional(),
+    targetBranches: z.array(z.string().trim().min(1)).min(1).optional(),
+    antiPatterns: AntiPatternConfigSchema.optional(),
+    secretScan: SecretScanConfigSchema.optional(),
+    scopeGuard: ScopeGuardConfigSchema.optional(),
+  })
+  .strict();
 
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
 
@@ -143,7 +124,6 @@ export function loadProjectConfigFromGitObject(
   return ProjectConfigSchema.parse(JSON.parse(raw));
 }
 
-/** The base selects the policy. Read approval contents from the candidate. */
 export function commitPolicy(root: string, head = "HEAD") {
   const headCfg = head
     ? loadProjectConfigFromGitObject(root, head + ":.devnorm/config.json")
@@ -165,8 +145,8 @@ export function rangePolicy(root: string, base: string, head: string) {
 function guardFailures(
   guard: ReturnType<typeof runGitTestGuard>,
   details = false,
-) {
-  return [
+): string[] {
+  const failures = [
     ...guard.pending.map(
       (p) => "test-guard(pending): " + p.file + " " + p.site + " " + p.detail,
     ),
@@ -175,6 +155,22 @@ function guardFailures(
         `test-guard(${v.rule}): ${v.file}` + (details ? " - " + v.detail : ""),
     ),
   ];
+  for (const s of guard.secretFindings) {
+    failures.push(
+      `secret-scan(${s.rule}): ${s.file}:${s.line} - ${s.matchPreview}`,
+    );
+  }
+  for (const sc of guard.scopeViolations) {
+    failures.push(`scope-guard(${sc.rule}): ${sc.detail}`);
+  }
+  for (const ap of guard.antiPatterns) {
+    if (ap.severity === "error") {
+      failures.push(
+        `anti-pattern(${ap.rule}): ${ap.file}:${ap.line} - ${ap.detail}`,
+      );
+    }
+  }
+  return failures;
 }
 
 function runCmdInDir(cmd: string[], cwd: string) {
@@ -188,10 +184,6 @@ function runCmdInDir(cmd: string[], cwd: string) {
   return { ...result, stderr: detail };
 }
 
-/**
- * Materialize an exact Git tree SHA into an isolated temp directory via `git archive | tar -x`
- * (linking `node_modules` read-only if present so project checks run against exact tree bytes).
- */
 export function materializeTreeIsolated(
   repoDir: string,
   treeSha: string,
@@ -214,8 +206,6 @@ export function materializeTreeIsolated(
     const srcNm = path.join(repoRoot, "node_modules");
     const dstNm = path.join(tmp, "node_modules");
     if (existsSync(srcNm) && !existsSync(dstNm)) {
-      // Prefer zero-copy APFS clone (`cp -cR`) on macOS so bundlers like `Bun.build`
-      // do not hit cross-symlink resolution failures inside isolated trees.
       const cloned =
         process.platform === "darwin" &&
         spawnSync("cp", ["-cR", srcNm, dstNm]).status === 0;
@@ -233,7 +223,6 @@ export function materializeTreeIsolated(
   }
 }
 
-// Parser and filesystem errors can include approval contents or external paths.
 export function commitInputError(error: unknown) {
   if (error instanceof SyntaxError) return "invalid JSON";
   if (error instanceof z.ZodError) return "invalid schema";
@@ -250,16 +239,21 @@ function commitGuardReceipt(report: ReturnType<typeof runGitTestGuard>) {
     discovery,
     pending,
     violations,
+    antiPatterns,
+    secretFindings,
+    scopeViolations,
     exceptionChecks,
     externalApprovalSources,
     ...summary
   } = report;
   const { unguarded, runnerConfigs } = discovery;
-  // Keep evidence identities without publishing the locations of external files.
   return {
     ...summary,
     ...(pending.length && { pending }),
     ...(violations.length && { violations }),
+    ...(antiPatterns.length && { antiPatterns }),
+    ...(secretFindings.length && { secretFindings }),
+    ...(scopeViolations.length && { scopeViolations }),
     ...(unguarded.length || runnerConfigs.length
       ? { discovery: { unguarded, runnerConfigs } }
       : {}),
@@ -273,15 +267,9 @@ function commitGuardReceipt(report: ReturnType<typeof runGitTestGuard>) {
   };
 }
 
-/**
- * `dn gate commit`: checks exact staged tree (`git write-tree`) using test-guard + project
- * read-only `commitCmd` (falling back to `quickCmd`) in an isolated directory materialized
- * from `stagedTree` (never mutating staged/working files; suggests `fixCmd` on failure).
- */
 export function gateCommit(opts: {
   cwd: string;
   target?: boolean | undefined;
-  stateDir?: string | undefined;
 }) {
   const repoRoot = resolveGitRepoRoot(opts.cwd) ?? opts.cwd;
   const head = git(["rev-parse", "--verify", "HEAD"], {
@@ -303,6 +291,9 @@ export function gateCommit(opts: {
       cwd: opts.cwd,
       mode: "staged",
       allowFile: policy?.allowFile,
+      antiPatterns: policy?.antiPatterns,
+      secretScan: policy?.secretScan,
+      scopeGuard: policy?.scopeGuard,
     });
     guard = commitGuardReceipt(report);
     fail.push(...guardFailures(report, true));
@@ -359,21 +350,9 @@ export function gateCommit(opts: {
         : "commitCmd/quickCmd (missing .devnorm/config.json)",
     );
   }
-  let stage = "delivery";
+  let stage = "materialize";
   try {
-    if (isTargetBranch && head) {
-      const evidence = evaluateDelivery({
-        cwd: repoRoot,
-        candidateHeadSha: head,
-        candidateTree: stagedTree,
-        baseSha: head,
-        stateDir: opts.stateDir,
-      });
-      fail.push(...evidence.failures, ...evidence.missing);
-    }
-    // Review gaps do not suppress independent checks. Guard blocks must stop before launch.
     if (activeCmd && guard.verdict === "pass") {
-      stage = "materialize";
       const isoDir = materializeTreeIsolated(opts.cwd, stagedTree);
       try {
         stage = "check";
@@ -421,19 +400,10 @@ export function gateCommit(opts: {
   };
 }
 
-/**
- * `dn gate integrate --base <ref>`: computes exact combined tree via `git merge-tree --write-tree`,
- * verifies non-author PASS review if `requireReview`, and runs `fullCmd` inside an isolated directory
- * materialized directly from `combinedTree` (never on dirty HEAD).
- */
 export function gateIntegrate(opts: {
   cwd: string;
   base: string;
   candidateSha?: string | undefined;
-  sourceRef?: string | undefined;
-  requireReview?: boolean | undefined;
-  taskId?: string | undefined;
-  stateDir?: string | undefined;
 }) {
   const repoRoot = resolveGitRepoRoot(opts.cwd) ?? opts.cwd;
   const baseSha = gitOrThrow(
@@ -454,20 +424,17 @@ export function gateIntegrate(opts: {
     };
   }
   const combinedTree = mergeTree.tree;
-
-  // Load trusted policy strictly from target base (fallback combinedTree for initial adoption PRs),
-  // and fail closed if working-tree `.devnorm/config.json` has uncommitted drift relative to HEAD.
-
   const cfg = rangePolicy(repoRoot, baseSha, combinedTree);
 
-  // Run test-guard against exact `base -> combinedTree` so parallel tests added on `base`
-  // are preserved instead of falsely flagged as deleted by a diverged branch.
   const guard = runGitTestGuard({
     cwd: opts.cwd,
     mode: "range",
     base: baseSha,
     head: combinedTree,
     allowFile: cfg?.allowFile,
+    antiPatterns: cfg?.antiPatterns,
+    secretScan: cfg?.secretScan,
+    scopeGuard: cfg?.scopeGuard,
   });
 
   const fail: string[] = [];
@@ -486,68 +453,28 @@ export function gateIntegrate(opts: {
     if (cfg?.fixCmd) fixHint = cfg.fixCmd.join(" ");
   }
 
-  fail.push(...guardFailures(guard));
+  fail.push(...guardFailures(guard, true));
 
-  // Enforce unified review & formal-task obligations (read-only): always blocks signed FAIL,
-  // and enforces full non-author PASS / zero PENDING / prior-review whenever --require-review,
-  // a registered formal task, or any active review exists on `headTree`.
-  const headTree = gitOrThrow(["rev-parse", headSha + "^{tree}"], {
-    cwd: opts.cwd,
-  }).trim();
-  const delivery = evaluateDelivery({
-    combinedTree,
-    cwd: opts.cwd,
-    candidateTree: headTree,
-    sourceRef: opts.sourceRef,
-    candidateHeadSha: headSha,
-    baseSha,
-    requireReview: Boolean(opts.requireReview),
-    explicitTaskId: opts.taskId,
-    stateDir: opts.stateDir,
-  });
-  fail.push(...delivery.failures, ...delivery.missing);
-
-  let verification;
+  let verification:
+    | { status: string; elapsedMs: number; exit: number | null }
+    | { status: "not_run" } = { status: "not_run" };
   if (!cfg?.fullCmd) {
     fail.push(
       "missing-fullCmd: target integration requires registered fullCmd in .devnorm/config.json",
     );
-  } else {
+  } else if (fail.length === 0) {
     const isoDir = materializeTreeIsolated(opts.cwd, combinedTree);
     try {
       const cmd = cfg.fullCmd;
-      const eligible =
-        !fail.length &&
-        headTree === combinedTree &&
-        cfg.reuseFull &&
-        loadProjectConfigFromGitObject(
-          repoRoot,
-          baseSha + ":.devnorm/config.json",
-        )?.reuseFull;
-      const r = fullCheck(
-        eligible
-          ? {
-              cwd: repoRoot,
-              dir: isoDir,
-              base: baseSha,
-              head: headSha,
-              tree: combinedTree,
-              cmd,
-              stateDir: opts.stateDir,
-              reconcile: !!opts.candidateSha,
-            }
-          : null,
-        () =>
-          withWaitProgress(
-            opts.candidateSha ? "landing checks" : "integration checks",
-            () => runCmdInDir(cmd, isoDir),
-          ),
+      const t0 = performance.now();
+      const r = withWaitProgress("integration checks", () =>
+        runCmdInDir(cmd, isoDir),
       );
+      const elapsedMs = Math.round(performance.now() - t0);
       verification = {
-        status: r.status,
-        elapsedMs: r.elapsedMs,
-        reason: r.reason,
-        digest: r.digest,
+        status: r.status ?? (r.exit === 0 ? "passed" : "failed"),
+        elapsedMs,
+        exit: r.status ? r.processExit : r.exit,
       };
       if (r.exit !== 0) {
         fail.push(`fullCmd exit=${r.exit}: ${r.stderr}`);
@@ -564,77 +491,14 @@ export function gateIntegrate(opts: {
     baseSha,
     headSha,
     combinedTree,
-    fullCheck: verification ?? { status: "not_run" },
-    delivery,
+    guard: commitGuardReceipt(guard),
+    fullCheck: verification,
     fixHint,
     fail,
     uncovered,
   };
 }
 
-function pushPreconditions(
-  repoRoot: string,
-  localRef: string,
-  localSha: string,
-  remoteSha: string,
-  allowFile: string | undefined,
-  stateDir: string | undefined,
-) {
-  const remoteShaIsZero = /^0+$/.test(remoteSha);
-  const fail: string[] = [];
-  const pushedTreeRes = git(["rev-parse", `${localSha}^{tree}`], {
-    cwd: repoRoot,
-  });
-  if (pushedTreeRes.code === 0 && pushedTreeRes.stdout.trim()) {
-    const pushedTree = pushedTreeRes.stdout.trim();
-    // Git can report HEAD, a revision expression or a raw SHA instead of the branch.
-    const branchRefs = gitOrThrow(
-      [
-        "for-each-ref",
-        "--points-at",
-        localSha,
-        "--format=%(refname)",
-        "refs/heads/",
-      ],
-      { cwd: repoRoot },
-    )
-      .trim()
-      .split("\n")
-      .filter(Boolean);
-    const current = git(["rev-parse", "--verify", "HEAD"], {
-      cwd: repoRoot,
-    });
-    if (!current.code && current.stdout.trim() === localSha)
-      branchRefs.push("HEAD");
-    const evidence = evaluateDelivery({
-      sourceRef: [...new Set([localRef, ...branchRefs])],
-      cwd: repoRoot,
-      candidateTree: pushedTree,
-      candidateHeadSha: localSha,
-      baseSha: remoteShaIsZero ? null : remoteSha,
-      requireReview: false,
-      stateDir,
-    });
-    fail.push(...evidence.failures, ...evidence.missing);
-  } else fail.push("invalid-pushed-tree:" + localSha);
-
-  if (!remoteShaIsZero) {
-    const guard = runGitTestGuard({
-      cwd: repoRoot,
-      mode: "range",
-      base: remoteSha,
-      head: localSha,
-      allowFile,
-    });
-    fail.push(...guardFailures(guard));
-  }
-  return fail;
-}
-
-/**
- * `dn gate push`: checks push-URL sentinel (honoring `--state-dir`!) and FAILS CLOSED both when
- * sentinel is active AND when sentinel was tampered with (`sentinel-tampered`).
- */
 export function gatePush(opts: {
   cwd: string;
   remote?: string | undefined;
@@ -642,7 +506,6 @@ export function gatePush(opts: {
   expectedSha?: string | undefined;
   prePush?: boolean | undefined;
   prePushStdin?: string | undefined;
-  stateDir?: string | undefined;
 }) {
   const remote = opts.remote ?? "origin";
   if (
@@ -654,6 +517,7 @@ export function gatePush(opts: {
       gate: "push",
       fail: ["pair --readback-ref with --expected-sha after push"],
     };
+
   const fullChecks: {
     ref: string;
     status: "executed" | "not_run";
@@ -661,25 +525,6 @@ export function gatePush(opts: {
     elapsedMs: number;
     exit: number | null;
   }[] = [];
-  const sentinel = guardPushSentinel(opts.cwd, { stateDir: opts.stateDir });
-  if (sentinel.ok) {
-    return {
-      ok: false,
-      gate: "push",
-      fail: [
-        "push-sentinel-active: agent run is prohibited from pushing to remote",
-      ],
-    };
-  }
-  if (sentinel.reason === "sentinel-tampered") {
-    return {
-      ok: false,
-      gate: "push",
-      fail: [
-        `push-sentinel-tampered: remote pushurl altered to ${sentinel.actualPushUrl ?? "(empty)"}`,
-      ],
-    };
-  }
 
   if (opts.prePush) {
     let rawLines = opts.prePushStdin;
@@ -704,8 +549,8 @@ export function gatePush(opts: {
       index: number;
       sha: string;
       cmd: string[];
-      preflight: () => string[];
     }[] = [];
+
     for (const line of rawLines.split("\n")) {
       const trimmed = line.trim();
       if (!trimmed) continue;
@@ -715,7 +560,6 @@ export function gatePush(opts: {
         continue;
       }
       const localSha = parts[1]!;
-      const localRef = parts[0]!;
       const remoteRef = parts[2]!;
       const remoteSha = parts[3]!;
       if (!remoteRef.startsWith("refs/heads/")) continue;
@@ -728,7 +572,6 @@ export function gatePush(opts: {
         git(["cat-file", "-e", `${remoteSha}^{commit}`], { cwd: repoRoot })
           .code === 0;
 
-      // Load trusted policy strictly from committed git objects (prefer remoteSha > localSha > HEAD; never mutable worktree)
       const remoteCfg = remoteExistsLocally
         ? loadProjectConfigFromGitObject(
             repoRoot,
@@ -741,10 +584,7 @@ export function gatePush(opts: {
             `${localSha}:.devnorm/config.json`,
           )
         : null;
-      // Target branch protection takes the union of remote and local committed targetBranches
-      // so upgrading from a pre-targetBranches config enforces fullCmd on the very first push,
-      // while removing a target branch locally cannot weaken an existing remote policy.
-      // Execution commands remain anchored to trusted remoteCfg first (fallback localCfg only if remote lacks fullCmd).
+
       const targetBranches = Array.from(
         new Set([
           ...(remoteCfg?.targetBranches ?? []),
@@ -756,6 +596,7 @@ export function gatePush(opts: {
       );
       const missingBase = !remoteShaIsZero && !remoteExistsLocally;
       if (!missingBase && !targetBranches.includes(remoteBranch)) continue;
+
       const index = fullChecks.length;
       fullChecks.push({
         ref: remoteRef,
@@ -770,31 +611,28 @@ export function gatePush(opts: {
         );
         continue;
       }
-      const effectiveFullCmd =
-        remoteCfg?.fullCmd ??
-        localCfg?.fullCmd ??
-        (!remoteCfg && !localCfg ? headCfgFallback?.fullCmd : undefined);
-      const effectiveAllowFile =
-        remoteCfg?.allowFile ??
-        localCfg?.allowFile ??
-        (!remoteCfg && !localCfg ? headCfgFallback?.allowFile : undefined);
+      const effectiveCfg = remoteCfg ?? localCfg ?? headCfgFallback;
+      const effectiveFullCmd = effectiveCfg?.fullCmd;
+      const effectiveAllowFile = effectiveCfg?.allowFile;
 
       if (localShaIsZero) {
         targetFail.push(`cannot-delete-target-branch:${remoteRef}`);
         continue;
       }
 
-      const preflight = () =>
-        pushPreconditions(
-          repoRoot,
-          localRef,
-          localSha,
-          remoteSha,
-          effectiveAllowFile,
-          opts.stateDir,
-        );
-      targetFail.push(...preflight());
-      if (remoteShaIsZero) {
+      if (!remoteShaIsZero) {
+        const guard = runGitTestGuard({
+          cwd: repoRoot,
+          mode: "range",
+          base: remoteSha,
+          head: localSha,
+          allowFile: effectiveAllowFile,
+          antiPatterns: effectiveCfg?.antiPatterns,
+          secretScan: effectiveCfg?.secretScan,
+          scopeGuard: effectiveCfg?.scopeGuard,
+        });
+        targetFail.push(...guardFailures(guard, true));
+      } else {
         targetUncovered.push(
           `new-target-branch-without-remote-base:${remoteRef}`,
         );
@@ -806,13 +644,10 @@ export function gatePush(opts: {
         );
         continue;
       }
-      pending.push({ index, sha: localSha, cmd: effectiveFullCmd, preflight });
+      pending.push({ index, sha: localSha, cmd: effectiveFullCmd });
     }
 
-    // One rejected ref blocks the batch. A prior command can change the ledger
-    // or branch bindings, so never rely on a stale multi-ref decision.
-    for (const { index, sha, cmd, preflight } of pending) {
-      if (!targetFail.length && index > 0) targetFail.push(...preflight());
+    for (const { index, sha, cmd } of pending) {
       if (targetFail.length) break;
       const remoteRef = fullChecks[index]!.ref;
       const isoDir = materializeTreeIsolated(repoRoot, sha);
@@ -838,8 +673,7 @@ export function gatePush(opts: {
         rmSync(isoDir, { recursive: true, force: true });
       }
     }
-    if (!targetFail.length)
-      for (const check of pending) targetFail.push(...check.preflight());
+
     if (targetFail.length > 0) {
       return {
         ok: false,
@@ -855,7 +689,6 @@ export function gatePush(opts: {
         ok: true,
         gate: "push",
         remote,
-        sentinelActive: false,
         fullChecks,
         readback: "not_requested",
         uncovered: targetUncovered,
@@ -918,13 +751,11 @@ export function gatePush(opts: {
     ok: true,
     gate: "push",
     remote,
-    sentinelActive: false,
     ...(fullChecks.length && { fullChecks }),
     readback: "not_requested",
   };
 }
 
-// Only the single-pair (non-stdin) invocation reports a content conflict as exit 1.
 export function mergeTreeFor(cwd: string, base: string, head: string) {
   return mergeTreeResult(
     git(["merge-tree", "--write-tree", base, head], { cwd }),

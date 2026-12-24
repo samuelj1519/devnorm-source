@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
@@ -35,19 +34,8 @@ function makeSandbox() {
   };
 }
 
-test("interop with dn health feedback JSON and Markdown drafts (with and without --finding)", () => {
+test("interop with dn health feedback JSON and Markdown drafts (defect and practice)", () => {
   using box = makeSandbox();
-  const stateDir = join(box.root, "state");
-  mkdirSync(stateDir, { recursive: true });
-  const dbPath = join(stateDir, "state.sqlite");
-  const db = new Database(dbPath);
-  try {
-    db.exec(`PRAGMA user_version=7;
-      CREATE TABLE health_findings(id TEXT PRIMARY KEY, summary TEXT, issue_class TEXT, is_blocker INTEGER, resolved INTEGER);
-      INSERT INTO health_findings VALUES('F1','private summary','once',1,0);`);
-  } finally {
-    db.close();
-  }
 
   const runDn = (...args: string[]) => {
     const r = spawnSync(
@@ -61,67 +49,58 @@ test("interop with dn health feedback JSON and Markdown drafts (with and without
       ],
       {
         cwd: box.root,
-        env: { ...process.env, DEVNORM_STATE_DIR: stateDir },
         encoding: "utf8",
       },
     );
     return { exitCode: r.status, stdout: r.stdout, stderr: r.stderr };
   };
 
-  // 1. JSON with --finding
-  const jsonFinding = runDn("--finding", "F1", "--format", "json");
-  expect(jsonFinding.exitCode).toBe(0);
-  const parsedJsonFinding = parseDnFeedbackDraft(jsonFinding.stdout);
-  expect(parsedJsonFinding.type).toBe("defect");
-  expect(parsedJsonFinding.blocking).toBe(true);
-  expect(parsedJsonFinding.resolved).toBe(false);
-  expect(parsedJsonFinding.kitVersion).toBeNull();
+  // 1. JSON defect draft
+  const jsonDefect = runDn("--type", "defect", "--format", "json");
+  expect(jsonDefect.exitCode).toBe(0);
+  const parsedJsonDefect = parseDnFeedbackDraft(jsonDefect.stdout);
+  expect(parsedJsonDefect.type).toBe("defect");
+  expect(parsedJsonDefect.kitVersion).toBeNull();
 
   const saved1 = saveFeedback({
     dir: box.dir,
     project: "alpha",
-    slug: "finding-json",
-    draft: parsedJsonFinding,
+    slug: "defect-json",
+    draft: parsedJsonDefect,
     context: "Synthetic context",
     now: new Date("2026-12-20T10:00:00.000Z"),
   });
   expect(saved1.record).toMatchObject({
     formatVersion: 1,
-    id: parsedJsonFinding.id,
+    id: parsedJsonDefect.id,
     revision: 1,
     type: "defect",
     status: "new",
     project: "alpha",
-    topic: "finding-json",
-    blocking: true,
-    resolved: false,
+    topic: "defect-json",
     kitVersion: null,
-    dnVersion: parsedJsonFinding.dnVersion,
+    dnVersion: parsedJsonDefect.dnVersion,
     context: "Synthetic context",
   });
 
-  // 2. Markdown with --finding
-  const mdFinding = runDn("--finding", "F1", "--format", "md");
-  expect(mdFinding.exitCode).toBe(0);
-  const parsedMdFinding = parseDnFeedbackDraft(mdFinding.stdout);
-  expect(parsedMdFinding.type).toBe("defect");
-  expect(parsedMdFinding.blocking).toBe(true);
-  expect(parsedMdFinding.resolved).toBe(false);
-  expect(parsedMdFinding.kitVersion).toBeNull();
-  expect(parsedMdFinding.context).toBe("");
+  // 2. Markdown defect draft
+  const mdDefect = runDn("--type", "defect", "--format", "md");
+  expect(mdDefect.exitCode).toBe(0);
+  const parsedMdDefect = parseDnFeedbackDraft(mdDefect.stdout);
+  expect(parsedMdDefect.type).toBe("defect");
+  expect(parsedMdDefect.kitVersion).toBeNull();
+  expect(parsedMdDefect.context).toBe("");
 
   const saved2 = saveFeedback({
     dir: box.dir,
     project: "alpha",
-    slug: "finding-md",
-    draft: parsedMdFinding,
+    slug: "defect-md",
+    draft: parsedMdDefect,
     now: new Date("2026-12-21T10:00:00.000Z"),
   });
-  expect(saved2.record.id).toBe(parsedMdFinding.id!);
-  expect(saved2.record.blocking).toBe(true);
-  expect(saved2.record.resolved).toBe(false);
+  expect(saved2.record.id).toBe(parsedMdDefect.id!);
 
-  // 3. Markdown without --finding (practice)
+  // 3. Markdown practice draft (default)
   const mdPractice = runDn("--format", "md");
   expect(mdPractice.exitCode).toBe(0);
   const parsedMdPractice = parseDnFeedbackDraft(mdPractice.stdout);

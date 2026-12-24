@@ -403,6 +403,500 @@
         "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
         "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
       }
+    },
+    {
+      "file": "tests/acceptance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "e6f81d467dad694792d7f772c5e2ab09971c68e81e5d3eae9777f2221221c54b",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/behavior-acceptance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "e72375bed2ab8969b8ffb8af740704360a308c38ab5382286bcde4f175c92205",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/budget-targets.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "da2c058f6720bcb3cee37227e7d3bbfe3121d1a2ff00fef4a39521d29cb2f96c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "64a2c68dff8bd7dd68dbcf33891f42503d56cccb52de0ccfdfa68e227d002bdd",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "64a2c68dff8bd7dd68dbcf33891f42503d56cccb52de0ccfdfa68e227d002bdd",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "eda9d5181f45534466d8ad7354ac28cd0c1daa5d4cf1220f9761d068d87319ea",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "eda9d5181f45534466d8ad7354ac28cd0c1daa5d4cf1220f9761d068d87319ea",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/eval-kit.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "b9e7822bd636a6eb577ba38526faf21c73f87b9fa186fbf094467f4d1dd5276e",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/feedback-store.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "b55c658c1da28661572b293b3eda33d26463fecdba7c8a33095133ac7ea07c71",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/feedback-store.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "b55c658c1da28661572b293b3eda33d26463fecdba7c8a33095133ac7ea07c71",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/feedback.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "f43fb34dfa358c1e8877ec1418669745ebb928c0eed42c1d6ee1101208b8f8ec",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/health-lifecycle.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "f651cc232d8196d354802d5f16de09b3b8e052a6c6f84c559ba089a42c610070",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-build-release.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "2e415114a6a36a39f9d36389cbb8512cb00725e24a20510a4c118ed06476dd1b",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-capabilities.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "f8339f66b7ae677c633532af299527fcc81b971498640506037b2e814bdd3e0c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "039ca0919392773c8a2354cd01a31ea91314b5b580c6aa232615621d9a0335c6",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "039ca0919392773c8a2354cd01a31ea91314b5b580c6aa232615621d9a0335c6",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/ledger-bridge.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "397b851833e8c0afa60d800481566122567804875eb1e246d712fbe701d3c03a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "02e5a1ac0ef1f5ef875885b269fe0205df62443150f244b1b1d469c0692c4a22",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "02e5a1ac0ef1f5ef875885b269fe0205df62443150f244b1b1d469c0692c4a22",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/plan-set.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "c15622cf37bf2a7afbdd80e18227163302f7698a3645296ca90f737314a8f403",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "24e7281397203179ea0361a6b739f13084850f3644dc077c7e0fa1bd3ecb832a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "24e7281397203179ea0361a6b739f13084850f3644dc077c7e0fa1bd3ecb832a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/release-intent-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "0d5e9d8cfad0c21f070c0c16fab6685f0f3800f8d8dae95050cde0634739ee55",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/release-intent-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "0d5e9d8cfad0c21f070c0c16fab6685f0f3800f8d8dae95050cde0634739ee55",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/repair-route.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "64add67e4258a1e0537989be9818367bf153b0cfa7b954a2c10ecbb82d6ae5b7",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/sentinel.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "14c803191143699b34e79a0ced318f2c3a3ae9c582ae181cc67eb8f2cd6e4af3",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/spec.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "3e39732cff45205e38414cac280c683db264ed7202b8e37e123a348cbffdbd39",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/stage-handoff.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "26f7723d7981eae56733891e4e82e82b1e96925f979ab76204d0039a5143353a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-delivery.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "cf0ca20f3068a08d871371e6db1ac04b6ca85e029ec873743bed882af416f383",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-association.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "0330fc024c2bee49302ce56ca7f25598d0c2f1963208662b6f1bb2be157f2571",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-edits.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "7f5f6c770e27f09c465f0f14b7099170ca106e128ef12b0ce459d0c89051ff1b",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-fixture.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "8792218a4059bddb33431ff25a4dc6c7dfd6ab4a08b2a024b9b18e9476344895",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-inheritance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "853ee2ec45ecc06ba54f28c720eb7615e969fd35e21a0be031b0b77b47a6330c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-restoration.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "e7aa0d56a61b9f8d77371dfded60effa8b2b546fe43dfc6709ed536462ef3684",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume-staged.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "9ab7f4a8a7c22e858ca02415a75f3adf7d3ec49e377ad3a93f64033d4ae8a1f1",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/task-resume.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "c42e4061674abe7662f7954c30f3c2faacab5eecf95281f9012fdab5ddf91bc2",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "b7a716e2498280c8231b74049631751ad39a2a0a037499854b19044a2386cb5c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:25:00Z",
+      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
+      "diffSha256": "b7a716e2498280c8231b74049631751ad39a2a0a037499854b19044a2386cb5c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-clean-break.md",
+        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
+      }
     }
   ]
 }

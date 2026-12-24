@@ -1,4 +1,3 @@
-import { registerLedger } from "./state.ts";
 import {
   chmodSync,
   existsSync,
@@ -8,53 +7,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { git, resolveGitRepoRoot } from "../shared/git.ts";
-import {
-  RoleConfigSchema,
-  RoleTierSchema,
-  type RoleConfig,
-  type RolesMap,
-} from "./gates.ts";
 
 export const HOOK_MARKER = "# devnorm-managed-hook";
-
-export function parseRoleSpec(
-  raw: string,
-): { ok: true; value: RoleConfig } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return { ok: false, error: "empty-role-spec" };
-  }
-  const tierOnly = RoleTierSchema.safeParse(trimmed);
-  if (tierOnly.success) {
-    return { ok: true, value: { tier: tierOnly.data } };
-  }
-  if (trimmed.includes("=")) {
-    const obj: Record<string, string> = {};
-    for (const part of trimmed.split(",")) {
-      const seg = part.trim();
-      if (!seg) return { ok: false, error: `empty-role-segment:${raw}` };
-      const eq = seg.indexOf("=");
-      if (eq <= 0 || eq === seg.length - 1) {
-        return { ok: false, error: `invalid-role-kv:${seg}` };
-      }
-      const k = seg.slice(0, eq).trim();
-      const v = seg.slice(eq + 1).trim();
-      if (Object.hasOwn(obj, k)) {
-        return { ok: false, error: `duplicate-role-key:${k}` };
-      }
-      obj[k] = v;
-    }
-    const parsed = RoleConfigSchema.safeParse(obj);
-    if (!parsed.success) {
-      return {
-        ok: false,
-        error: `invalid-role-spec:${parsed.error.issues[0]?.message ?? raw}`,
-      };
-    }
-    return { ok: true, value: parsed.data };
-  }
-  return { ok: true, value: { model: trimmed } };
-}
 
 function splitCommand(raw: string | undefined): string[] | undefined {
   if (!raw || !raw.trim()) return undefined;
@@ -72,8 +26,6 @@ function renderGitHook(
 ): string {
   const quotedFallback = shellQuote(fallbackDn);
   const quotedBun = shellQuote(fallbackBun);
-  // Prefer the exact pinned absolute `dn` executable that initialized the hook so an older
-  // global `dn` on PATH cannot shadow the newer hook-installed CLI.
   const dnResolveLines = path.isAbsolute(fallbackDn)
     ? [
         `if [ -x ${quotedFallback} ]; then`,
@@ -146,9 +98,6 @@ function detectDefaultTargetBranch(cwd: string): string | null {
   return sym.code === 0 && sym.stdout.trim() ? sym.stdout.trim() : null;
 }
 
-/**
- * Resolve the bundled or invoked `dn` executable path for hook fallback when `dn` is not on PATH.
- */
 function resolveFallbackDn(explicit?: string | undefined): string {
   if (explicit) return path.resolve(explicit);
   const argv1 = process.argv[1];
@@ -158,43 +107,18 @@ function resolveFallbackDn(explicit?: string | undefined): string {
 
 export function initProjectHarness(opts: {
   cwd: string;
-  projectId?: string | undefined;
-  stateDir?: string | undefined;
   commitCmd?: string | undefined;
   fixCmd?: string | undefined;
   quickCmd?: string | undefined;
   fullCmd?: string | undefined;
   allowFile?: string | undefined;
   targetBranches?: string[] | undefined;
-  roles?:
-    | {
-        design?: string | undefined;
-        implement?: string | undefined;
-        review?: string | undefined;
-        research?: string | undefined;
-      }
-    | undefined;
   dnBin?: string | undefined;
   installHooks?: boolean | undefined;
   updateConfig?: boolean | undefined;
   forceHooks?: boolean | undefined;
   force?: boolean | undefined;
 }) {
-  let parsedRoles: RolesMap | undefined;
-  if (opts.roles) {
-    const acc: RolesMap = {};
-    for (const key of ["design", "implement", "review", "research"] as const) {
-      const raw = opts.roles[key];
-      if (raw === undefined) continue;
-      const res = parseRoleSpec(raw);
-      if (!res.ok) {
-        return { ok: false, error: `invalid-role-${key}:${res.error}` };
-      }
-      acc[key] = res.value;
-    }
-    if (Object.keys(acc).length > 0) parsedRoles = acc;
-  }
-
   const installHooks = opts.installHooks ?? true;
   const force = opts.force ?? false;
   const updateConfig = opts.updateConfig ?? false;
@@ -275,20 +199,6 @@ export function initProjectHarness(opts: {
     ) {
       ignoredConfigOptions.push("--target-branch");
     }
-    if (parsedRoles !== undefined) {
-      const existingRoles =
-        existingCfg.roles &&
-        typeof existingCfg.roles === "object" &&
-        !Array.isArray(existingCfg.roles)
-          ? (existingCfg.roles as Record<string, unknown>)
-          : {};
-      const rolesDiffer = Object.entries(parsedRoles).some(
-        ([k, v]) => !jsonEq(existingRoles[k], v),
-      );
-      if (rolesDiffer) {
-        ignoredConfigOptions.push("--role-*");
-      }
-    }
     if (ignoredConfigOptions.length > 0) {
       return {
         ok: false,
@@ -300,9 +210,6 @@ export function initProjectHarness(opts: {
     }
   }
 
-  const ledger = opts.projectId
-    ? registerLedger(configRoot, opts.projectId, opts.stateDir)
-    : undefined;
   const installedHooks: string[] = [];
   const skippedHooks: Array<{ hook: string; reason: string }> = [];
   let hooksDir: string | null = null;
@@ -349,29 +256,15 @@ export function initProjectHarness(opts: {
     }
   }
 
-  const hooksActive =
-    installHooks &&
-    installedHooks.includes("pre-commit") &&
-    installedHooks.includes("pre-push");
-
   let configAction: "created" | "updated" | "kept" = "kept";
   if (!configExists || force || updateConfig) {
     mkdirSync(devnormDir, { recursive: true });
-    // Merge onto existing config when updating so unspecified fields (quickCmd, fullCmd,
-    // healthCmds, roles, etc.) are preserved instead of wiped.
     const cfg: Record<string, unknown> = configExists ? { ...existingCfg } : {};
     if (commit) cfg.commitCmd = commit;
     if (fix) cfg.fixCmd = fix;
     if (quick) cfg.quickCmd = quick;
     if (full) cfg.fullCmd = full;
     if (opts.allowFile) cfg.allowFile = opts.allowFile;
-    if (parsedRoles) {
-      const prevRoles =
-        cfg.roles && typeof cfg.roles === "object" && !Array.isArray(cfg.roles)
-          ? (cfg.roles as Record<string, unknown>)
-          : {};
-      cfg.roles = { ...prevRoles, ...parsedRoles };
-    }
     if (explicitTargets) {
       cfg.targetBranches = explicitTargets;
     } else if (
@@ -381,9 +274,6 @@ export function initProjectHarness(opts: {
       const detected = detectDefaultTargetBranch(opts.cwd);
       if (detected) cfg.targetBranches = [detected];
     }
-    if (installHooks || cfg.hooksInstalled === undefined) {
-      cfg.hooksInstalled = hooksActive;
-    }
     configAction = configExists ? "updated" : "created";
     writeFileSync(configPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
   }
@@ -392,11 +282,9 @@ export function initProjectHarness(opts: {
     ok: skippedHooks.length === 0,
     configPath,
     configAction,
-    ledger,
     hooksDir,
     installedHooks,
     skippedHooks,
-    hooksInstalled: hooksActive,
     fallbackDn,
   };
 }

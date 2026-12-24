@@ -4,22 +4,21 @@ The builder reads this directory and produces the [installable repository](https
 
 ## Quick start
 
-[Install a published build](https://github.com/samuelj1519/devnorm#quick-start) or [try the local preview](../README.md#try-it-from-source). Verify `dn` and set `SKILL` before using any of the guides.
+[Install a published build](https://github.com/samuelj1519/devnorm#quick-start) or [try the local preview](../README.md#try-it-from-source). Verify `dn` once on install or upgrade before using the guides.
 
 | I want to | Read |
 | --- | --- |
-| Inspect a repository and choose hooks | [Connect a project](docs/setup.md) |
-| Register, review or resume work | [Work on a task](docs/workflow.md) |
-| Detect missing checks and recurring failures | [Health and repair](docs/health.md) |
+| Choose L0/L1/L2 adoption and optional hooks | [Connect a project](docs/setup.md) |
+| Route, verify, review or deliver work | [Work on a task](docs/workflow.md) |
+| Run health checks and draft feedback | [Health checks](docs/health.md) |
 | Fix a mismatch, upgrade or remove DevNorm | [Troubleshooting](docs/troubleshooting.md) |
 
 ## Edit the right file
 
 | Source | Result in the distribution |
 | --- | --- |
-| [router/](router/) and [cards/](cards/) | The main skill and the cards it loads for each task |
-| [explicit/](explicit/) | Adoption, health and recall skills, each invoked by name |
-| [hooks/](hooks/) | Optional host hook examples, separate from Git hooks |
+| [router/](router/) and [cards/](cards/) | The main skill and the 7 stage cards it loads on demand |
+| [explicit/](explicit/) | Explicit-only skills (`devnorm-adopt`, `devnorm-verify-design`, `devnorm-health`) |
 | [templates/](templates/) | README and contribution guide with build-specific values, plus the pull request template |
 | [docs/](docs/) | Topic guides copied into `docs/` |
 | [Builder](../src/kit/build.ts) | CLI bundle, manifests, shared community files and license notices |

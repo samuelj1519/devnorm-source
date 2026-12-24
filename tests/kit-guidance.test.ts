@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { buildKit } from "../src/kit/build.ts";
 import { runKitEval } from "../src/eval/kit-eval.ts";
 
-test("a longer actionable skill ships with measured growth, a shorter one missing its first check cannot ship", async () => {
+test("a longer actionable skill ships with measured growth, a shorter one missing required guidance cannot ship", async () => {
   const root = join(import.meta.dir, "..");
   const dir = mkdtempSync(join(root, ".cache-guidance-"));
   try {
@@ -34,7 +34,7 @@ test("a longer actionable skill ships with measured growth, a shorter one missin
     const options = {
       sourceCommit: "a".repeat(40),
       sourceTree: "b".repeat(40),
-      version: "2.1.0",
+      version: "2.0.0",
       dirty: false,
     };
     const base = await buildKit(dir, options);
@@ -55,32 +55,24 @@ test("a longer actionable skill ships with measured growth, a shorter one missin
     const report = runKitEval(dir);
     expect(report.ok).toBe(true);
     expect(report.scenarios.every((s) => s.tokenDelta > 0)).toBe(true);
-    writeFileSync(file, router.replace("capabilities --json --expect", "help"));
+
+    writeFileSync(file, router.replace("dn verify", "help"));
     expect(runKitEval(dir).ok).toBe(false);
     await expect(buildKit(dir, options)).rejects.toThrow(
-      "Missing guidance in router: capabilities --json --expect",
+      "Missing guidance in router: dn verify",
     );
-    for (const condition of [
-      "ok=true",
-      "guard.verdict=pass",
-      "checkStatus=passed",
-    ]) {
-      writeFileSync(file, router.replace(condition, ""));
-      await expect(buildKit(dir, options)).rejects.toThrow(
-        "Missing guidance in router: " + condition,
-      );
-    }
+
     writeFileSync(file, router);
-    const prior = join(dir, "kit/cards/prior-review.md");
+    const review = join(dir, "kit/cards/review.md");
     writeFileSync(
-      prior,
-      readFileSync(prior, "utf8").replace(
-        "dn review prior",
-        "<!--dn review prior-->",
+      review,
+      readFileSync(review, "utf8").replaceAll(
+        "dn review prep",
+        "<!--dn review prep-->",
       ),
     );
     await expect(buildKit(dir, options)).rejects.toThrow(
-      "Missing guidance in prior-review: dn review prior",
+      "Missing guidance in review: dn review prep",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });

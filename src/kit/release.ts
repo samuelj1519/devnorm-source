@@ -1,6 +1,3 @@
-import { evaluateDelivery } from "../dn/delivery.ts";
-import { ProjectConfigSchema } from "../dn/gates.ts";
-import { parseUniqueJson } from "../dn/plan.ts";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -580,66 +577,6 @@ function preflightRemote(
   return seen;
 }
 
-function releasePolicy(cwd: string, ref: string) {
-  const file = ".devnorm/config.json";
-  const entry = gitOrThrow(["ls-tree", ref, "--", file], { cwd });
-  if (!entry) return;
-  if (!/^100(644|755) blob /.test(entry))
-    throw new Error("Invalid release policy file");
-  return ProjectConfigSchema.parse(
-    parseUniqueJson(
-      gitOrThrow(["cat-file", "blob", ref + ":" + file], { cwd }),
-    ),
-  );
-}
-
-function checkDelivery(
-  cwd: string,
-  candidateHeadSha: string,
-  candidateTree: string,
-  baseSha: string | null,
-  version: string,
-) {
-  const current = releasePolicy(cwd, candidateTree);
-  const baseline = baseSha ? releasePolicy(cwd, baseSha) : undefined;
-  const policy = current?.releaseReview;
-  const previous = baseline?.releaseReview;
-  if (
-    !policy &&
-    (current?.requireReleaseReview || baseline?.requireReleaseReview)
-  ) {
-    const root =
-      !baseSha &&
-      !gitOrThrow(["cat-file", "commit", candidateHeadSha], { cwd })
-        .split("\n\n", 1)[0]!
-        .split("\n")
-        .some((line) => line.startsWith("parent "));
-    if (!root) throw new Error("Missing or stale releaseReview for " + version);
-  }
-  if ((policy || previous) && policy?.version !== version)
-    throw new Error("Missing or stale releaseReview for " + version);
-  if (policy && !baseSha) throw new Error("Missing release review baseline");
-  const tasks = new Set(policy?.tasks);
-  if (previous?.version === version)
-    for (const id of previous.tasks) tasks.add(id);
-  const delivery = evaluateDelivery({
-    cwd,
-    candidateHeadSha,
-    candidateTree,
-    baseSha,
-    sourceRef: "refs/heads/main",
-    requireReview: tasks.size > 0,
-    requiredTasks: [...tasks],
-  });
-  if (delivery.verdict !== "pass")
-    throw new Error(
-      "Release review " +
-        delivery.verdict +
-        ": " +
-        [...delivery.failures, ...delivery.missing].join(", "),
-    );
-}
-
 function verifyRange(cwd: string, head: string, base: string | null) {
   if (!base || base === head) return;
   const guard = runGitTestGuard({
@@ -1189,8 +1126,6 @@ export async function releaseVersion(
   state.guardBaseSha = base;
   for (const guard of new Set([base, remoteOldSrcMain]))
     verifyRange(sourceDir, sourceCommit, guard);
-  const deliveryBase = src ? remoteOldSrcMain : base;
-  checkDelivery(sourceDir, sourceCommit, sourceTree, deliveryBase, version);
 
   // Build from an immutable `git archive` of `sourceCommit` (never reads mutable working tree)
   const isoSource = extractCommitArchive(
@@ -1408,13 +1343,6 @@ export async function releaseVersion(
       const current = attestation(base ?? undefined, requiredBase);
       if (current.key !== att.key || current.buildHash !== att.buildHash)
         throw new Error("Release attestation changed.");
-      checkDelivery(
-        sourceDir,
-        plan.sourceCommit,
-        sourceTree,
-        deliveryBase,
-        version,
-      );
       for (const [side, dest] of [
         ["source", src],
         ["kit", kit],

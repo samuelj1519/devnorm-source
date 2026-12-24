@@ -6,7 +6,7 @@ DevNorm pairs an engineering standard with agent skills and a command-line tool.
 
 - **What would the agent do?** [Try two read-only requests](../README.md#try-it-from-source), then [compare the outcomes of a payment timeout](../EXAMPLES.md).
 - **How do I bring it into an existing project?** [Inspect and register a project](../kit/docs/setup.md). Adapt the [project instructions](../templates/adoption.md#1-project-instructions) to your repository.
-- **How do I get a change reviewed?** Use the [task template](../templates/task.md), follow the [review walkthrough](../kit/docs/workflow.md#formal-example-with-local-delivery) and [check delivery](../kit/docs/workflow.md#verify-a-remote-result-and-read-the-delivery-report).
+- **How do I get a change reviewed?** Use the [task template](../templates/task.md), follow the [review walkthrough](../kit/docs/workflow.md#prepare-an-independent-review) and [check delivery](../kit/docs/workflow.md#integrate-and-push).
 - **What happens after a failed check?** [Investigate recurring failures](../kit/docs/health.md) or [recover an installation](../kit/docs/troubleshooting.md).
 
 ## Understand the design

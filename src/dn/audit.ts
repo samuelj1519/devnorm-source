@@ -1,4 +1,3 @@
-import { registeredProject } from "./state.ts";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -105,7 +104,6 @@ export interface AuditReport {
     fullCmd: string[] | null;
     allowFile: string | null;
     allowFilePresent: boolean;
-    hooksInstalled: boolean | null;
     error: string | null;
   };
   hooks: {
@@ -386,7 +384,7 @@ export function renderAuditMarkdown(r: AuditReport): string {
     `- **Tracked Files**: ${r.repo.trackedFileCount} (${(r.repo.trackedBlobBytes / (1024 * 1024)).toFixed(2)} MiB; large blobs >= ${(r.repo.largeFileThresholdBytes / (1024 * 1024)).toFixed(1)} MiB: ${r.repo.largeBlobTotal})`,
   );
   lines.push(
-    `- **Config**: ${r.config.error ? `error (\`${r.config.error}\`)` : r.config.present ? `present (hooksInstalled=${String(r.config.hooksInstalled)}, fullCmd=${r.config.fullCmd ? "set" : "missing"})` : "missing"}`,
+    `- **Config**: ${r.config.error ? `error (\`${r.config.error}\`)` : r.config.present ? `present (fullCmd=${r.config.fullCmd ? "set" : "missing"})` : "missing"}`,
   );
   lines.push(
     `- **Hooks**: pre-commit=\`${r.hooks.preCommit}\`, pre-push=\`${r.hooks.prePush}\`${r.hooks.customHooksPath ? `, core.hooksPath=\`${r.hooks.customHooksPath}\`` : ""}`,
@@ -663,10 +661,6 @@ export function auditProject(opts: AuditOptions): AuditResult {
   // Synthesize deterministic blockers, uncovered items, and vertical slices
   const blockers: string[] = [];
   const uncovered: string[] = [];
-  if (!registeredProject(repoRoot))
-    uncovered.push(
-      "unregistered-ledger: no durable task coverage across machines",
-    );
   const recommendedSlices: string[] = [];
 
   if (!isGit) {
@@ -692,13 +686,7 @@ export function auditProject(opts: AuditOptions): AuditResult {
   const gitHooksActive =
     preCommit === "devnorm-managed" && prePush === "devnorm-managed";
   if (isGit && !gitHooksActive) {
-    if (parsedCfg?.hooksInstalled) {
-      uncovered.push(
-        `config-hooksInstalled-mismatch-with-git-hooks(pre-commit=${preCommit},pre-push=${prePush})`,
-      );
-    } else {
-      uncovered.push("host-or-git-hooks-not-installed");
-    }
+    uncovered.push("host-or-git-hooks-not-installed");
   }
   if (isGit && lockfiles.length === 0) {
     uncovered.push("no-known-dependency-lockfile-detected");
@@ -803,7 +791,6 @@ export function auditProject(opts: AuditOptions): AuditResult {
       fullCmd: parsedCfg?.fullCmd ?? null,
       allowFile,
       allowFilePresent,
-      hooksInstalled: parsedCfg?.hooksInstalled ?? null,
       error: configError,
     },
     hooks: {

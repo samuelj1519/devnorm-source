@@ -15,16 +15,16 @@ Splitting both suites verbatim into ordinary `.test.ts` files lets Bun paralleli
 
 ### `tests/task-resume.test.ts` (53 tests -> 6 files, 53 tests preserved verbatim)
 
-Shared setup and cleanup moved to [task-resume-fixture.ts](../../tests/task-resume-fixture.ts).
+Shared setup and cleanup moved to `tests/task-resume-fixture.ts` (later retired in DevNorm 2.0).
 
 | File | Tests |
 | --- | --- |
-| [task-resume.test.ts](../../tests/task-resume.test.ts) | 11 (tests 1–11, including `for (const cancel of [true, false])`) |
-| [task-resume-inheritance.test.ts](../../tests/task-resume-inheritance.test.ts) | 11 (tests 12–22) |
-| [task-resume-association.test.ts](../../tests/task-resume-association.test.ts) | 11 (tests 23–33) |
-| [task-resume-staged.test.ts](../../tests/task-resume-staged.test.ts) | 10 (tests 34–43) |
-| [task-resume-restoration.test.ts](../../tests/task-resume-restoration.test.ts) | 5 (tests 44–48) |
-| [task-resume-edits.test.ts](../../tests/task-resume-edits.test.ts) | 5 (tests 49–53) |
+| `tests/task-resume.test.ts` | 11 (tests 1–11, including `for (const cancel of [true, false])`) |
+| `tests/task-resume-inheritance.test.ts` | 11 (tests 12–22) |
+| `tests/task-resume-association.test.ts` | 11 (tests 23–33) |
+| `tests/task-resume-staged.test.ts` | 10 (tests 34–43) |
+| `tests/task-resume-restoration.test.ts` | 5 (tests 44–48) |
+| `tests/task-resume-edits.test.ts` | 5 (tests 49–53) |
 
 ### `tests/release-intent.test.ts` (18 tests -> 4 files, 18 tests preserved verbatim)
 
