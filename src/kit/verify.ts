@@ -1,4 +1,4 @@
-import { runCheckedStep } from "../shared/diagnostic.ts";
+import { runCheckedStepAsync } from "../shared/diagnostic.ts";
 import {
   existsSync,
   mkdirSync,
@@ -175,13 +175,13 @@ export function computeToolchainLockHash(rootDir: string): string {
   return sha256Bytes(parts.join("\n"));
 }
 
-function runSubprocess(
+async function runSubprocessAsync(
   id: string,
   cmd: string[],
   cwd: string,
-): CheckStepResult {
+): Promise<CheckStepResult> {
   const t0 = performance.now();
-  const { exit, detail } = runCheckedStep(id, cmd, cwd);
+  const { exit, detail } = await runCheckedStepAsync(id, cmd, cwd);
   return {
     id,
     ok: exit === 0,
@@ -199,6 +199,22 @@ function listAllTestFiles(rootDir: string): string[] {
     .sort()
     .map((f) => `./tests/${f}`);
 }
+
+const TASK_RESUME_TESTS = [
+  "./tests/task-resume.test.ts",
+  "./tests/task-resume-inheritance.test.ts",
+  "./tests/task-resume-association.test.ts",
+  "./tests/task-resume-staged.test.ts",
+  "./tests/task-resume-restoration.test.ts",
+  "./tests/task-resume-edits.test.ts",
+] as const;
+
+const RELEASE_INTENT_TESTS = [
+  "./tests/release-intent.test.ts",
+  "./tests/release-intent-atomic.test.ts",
+  "./tests/release-intent-recovery.test.ts",
+  "./tests/release-intent-properties.test.ts",
+] as const;
 
 export function selectAffectedTests(rootDir: string, base: string): string[] {
   const diff = diffScope(rootDir, base);
@@ -245,20 +261,28 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       f === "scripts/kit/cli.ts"
     )
       tests.add("./tests/verification-runner.test.ts");
+    if (f === "src/kit/verify.ts")
+      tests.add("./tests/verify-fail-fast.test.ts");
     if (
       f === "tests/fixture-process.ts" ||
       f === "src/kit/verification-runner.ts" ||
       f === "scripts/kit/test.ts"
     ) {
-      tests.add("./tests/task-resume.test.ts");
-      tests.add("./tests/release-intent.test.ts");
+      for (const t of TASK_RESUME_TESTS) tests.add(t);
+      for (const t of RELEASE_INTENT_TESTS) tests.add(t);
+    }
+    if (f === "tests/task-resume-fixture.ts") {
+      for (const t of TASK_RESUME_TESTS) tests.add(t);
+    }
+    if (f === "tests/release-intent-fixture.ts") {
+      for (const t of RELEASE_INTENT_TESTS) tests.add(t);
     }
     if (/^src\/dn\/(budget|cli|state)\.ts$/.test(f))
       tests.add("./tests/budget-targets.test.ts");
     if (
       /^src\/dn\/(cli|delivery|handoff|report|resume|state|review)\.ts$/.test(f)
     )
-      tests.add("./tests/task-resume.test.ts");
+      for (const t of TASK_RESUME_TESTS) tests.add(t);
     if (
       /^(src\/dn\/(cli\.ts|feedback\.ts|capabilities\.json)|src\/kit\/build\.ts|kit\/)/.test(
         f,
@@ -271,7 +295,7 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       f === ".devnorm/config.json" ||
       /^src\/dn\/(delivery|gates|plan)\.ts$/.test(f)
     )
-      tests.add("./tests/release-intent.test.ts");
+      for (const t of RELEASE_INTENT_TESTS) tests.add(t);
     if (/^src\/dn\/(cli|route|plan)\.ts$/.test(f)) {
       tests.add("./tests/observed-usage.test.ts");
       tests.add("./tests/kit-build-release.test.ts");
@@ -315,7 +339,7 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
         tests.add("./tests/workflow-properties.test.ts");
       }
       if (f.startsWith("src/kit/release") || f.startsWith("scripts/kit/"))
-        tests.add("./tests/release-intent.test.ts");
+        for (const t of RELEASE_INTENT_TESTS) tests.add(t);
       tests.add("./tests/eval-kit.test.ts");
     }
     if (f.startsWith("scripts/eval/") || f === "evals/decisions.json")
@@ -377,7 +401,7 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       tests.add("./tests/reliability-r3.test.ts");
       tests.add("./tests/reliability-r4.test.ts");
       tests.add("./tests/release-properties.test.ts");
-      tests.add("./tests/release-intent.test.ts");
+      for (const t of RELEASE_INTENT_TESTS) tests.add(t);
       tests.add("./tests/delivery-properties.test.ts");
       tests.add("./tests/spec.test.ts");
       tests.add("./tests/eval-kit.test.ts");
@@ -425,51 +449,53 @@ export async function runVerify(
   }
 
   async function buildAndTest(sourceCommit: string, sourceTree: string) {
-    // 3. In-memory Kit build + license/card assertions
-    let buildHash = "";
-    const bStart = performance.now();
-    try {
-      const built = await buildKit(rootDir, {
-        version: targetVersion,
-        dirty: !!opts.treeOnly,
-        sourceCommit,
-        sourceTree,
-      });
-      buildHash = built.buildHash;
-      steps.push({
-        id: "build:assertions",
-        ok: true,
-        exit: 0,
-        elapsedMs: Math.round(performance.now() - bStart),
-      });
-    } catch (err) {
-      steps.push({
-        id: "build:assertions",
-        ok: false,
-        exit: 1,
-        elapsedMs: Math.round(performance.now() - bStart),
-        detail: String(err),
-      });
-    }
+    // 3-5. Run Kit build assertions, typecheck, and format check in parallel
+    const buildTask = (async () => {
+      const bStart = performance.now();
+      try {
+        const built = await buildKit(rootDir, {
+          version: targetVersion,
+          dirty: !!opts.treeOnly,
+          sourceCommit,
+          sourceTree,
+        });
+        return {
+          buildHash: built.buildHash,
+          step: {
+            id: "build:assertions",
+            ok: true,
+            exit: 0,
+            elapsedMs: Math.round(performance.now() - bStart),
+          } satisfies CheckStepResult,
+        };
+      } catch (err) {
+        return {
+          buildHash: "",
+          step: {
+            id: "build:assertions",
+            ok: false,
+            exit: 1,
+            elapsedMs: Math.round(performance.now() - bStart),
+            detail: String(err),
+          } satisfies CheckStepResult,
+        };
+      }
+    })();
 
-    // 4. TypeScript typecheck
-    steps.push(
-      runSubprocess(
-        "typecheck",
-        [
-          process.execPath,
-          "--no-install",
-          "./node_modules/typescript/bin/tsc",
-          "--noEmit",
-        ],
-        rootDir,
-      ),
+    const typecheckTask = runSubprocessAsync(
+      "typecheck",
+      [
+        process.execPath,
+        "--no-install",
+        "./node_modules/typescript/bin/tsc",
+        "--noEmit",
+      ],
+      rootDir,
     );
 
-    // 5. Prettier format check (with cache for speed)
-    if (!opts.skipFormat) {
-      steps.push(
-        runSubprocess(
+    const formatTask = opts.skipFormat
+      ? null
+      : runSubprocessAsync(
           "format:check",
           [
             process.execPath,
@@ -486,8 +512,20 @@ export async function runVerify(
             "tsconfig.json",
           ],
           rootDir,
-        ),
-      );
+        );
+
+    const [buildRes, typecheckRes, formatRes] = await Promise.all([
+      buildTask,
+      typecheckTask,
+      formatTask,
+    ]);
+    const buildHash = buildRes.buildHash;
+    steps.push(buildRes.step, typecheckRes);
+    if (formatRes) steps.push(formatRes);
+
+    // Fail fast: skip launching test workers when any prior fast check failed.
+    if (!steps.every((s) => s.ok)) {
+      return buildHash;
     }
 
     // 6. Test suite (full explicit file list or --affected)

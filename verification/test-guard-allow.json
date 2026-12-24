@@ -1,4 +1,83 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "file": "tests/task-resume.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Split 53 verbatim tests into 5 files to remove SHA-256 title-length regex sharding.",
+      "diffSha256": "3e9b569ea5a05ac169c23b800506c70c83d1dec76a22b62e82bc319369cab4aa",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    },
+    {
+      "file": "tests/task-resume.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Split 53 verbatim tests into 5 files to remove SHA-256 title-length regex sharding.",
+      "diffSha256": "3e9b569ea5a05ac169c23b800506c70c83d1dec76a22b62e82bc319369cab4aa",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    },
+    {
+      "file": "tests/release-intent.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Split 18 verbatim tests into 4 files to remove SHA-256 title-length regex sharding.",
+      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    },
+    {
+      "file": "tests/release-intent.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Split 18 verbatim tests into 4 files to remove SHA-256 title-length regex sharding.",
+      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    },
+    {
+      "file": "tests/verification-runner.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Retired 3 regex-sharder tests and replaced with native file-level dynamic/unnamed test coverage.",
+      "diffSha256": "1bcc31301f843744c89847aad8914800b4c4a8bea695b05da542b51c10547ec6",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    },
+    {
+      "file": "tests/verification-runner.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T14:35:00+08:00",
+      "reason": "Retired 3 regex-sharder tests and replaced with native file-level dynamic/unnamed test coverage.",
+      "diffSha256": "1bcc31301f843744c89847aad8914800b4c4a8bea695b05da542b51c10547ec6",
+      "reviewRef": {
+        "path": "verification/reviews/remove-test-sharder.md",
+        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
+      }
+    }
+  ]
 }

@@ -8,7 +8,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sha256File } from "../src/shared/hash.ts";
 import { runCheckedStepAsync } from "../src/shared/diagnostic.ts";
 import { runTestGroups, testGroups } from "../src/kit/verification-runner.ts";
 
@@ -51,39 +50,6 @@ test("long unsplit suites start apart even when file order would collide", () =>
   expect(testGroups(inputs, 1)[0]!.files).toEqual(inputs);
 });
 
-test("expensive title lengths run separately until their own suite changes", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "dn-balance-"));
-  roots.push(cwd);
-  mkdirSync(join(cwd, "tests"));
-  // Lengths with high cumulative runtimes that collided under modulo 5 or 2.
-  const samples = new Map([
-    [files[0]!, [79, 76, 89, 80, 70]],
-    [files[1]!, [98, 102]],
-  ]);
-  const reviewed = new Map<string, string>();
-  for (const file of samples.keys()) {
-    writeFileSync(join(cwd, file), file);
-    reviewed.set(file, sha256File(join(cwd, file)));
-  }
-  const groups = () => testGroups([...samples.keys()], 12, cwd, reviewed);
-  for (const [file, lengths] of samples) {
-    const patterns = groups()
-      .filter((g) => g.files.includes(file))
-      .map((g) => new RegExp(g.pattern!));
-    expect(patterns).toHaveLength(lengths.length);
-    const assigned = lengths.map((n) => {
-      const matches = patterns.filter((p) => p.test("x".repeat(n)));
-      expect(matches).toHaveLength(1);
-      return matches[0];
-    });
-    expect(new Set(assigned).size).toBe(lengths.length);
-    writeFileSync(join(cwd, file), "changed");
-    const fallback = groups().filter((g) => g.files.includes(file));
-    expect(fallback).toHaveLength(1);
-    expect(fallback[0]!.pattern).toBeUndefined();
-  }
-});
-
 test("the runner waits for every independent process and preserves every failure", async () => {
   const dir = mkdtempSync(join(tmpdir(), "dn-runner-"));
   roots.push(dir);
@@ -115,7 +81,7 @@ test("the runner waits for every independent process and preserves every failure
   const rows = readFileSync(join(dir, "done"), "utf8").trim().split("\n");
   expect(rows.map((r) => r.split(" ")[0]).sort()).toEqual(["0", "1", "2", "3"]);
   expect(new Set(rows.map((r) => r.split(" ")[1])).size).toBe(3);
-  expect(progress.join("\n")).toContain("task-resume");
+  expect(progress.join("\n")).toContain("other-1");
   expect(progress.join("\n")).not.toContain("errerrerr");
   expect((await runTestGroups("tests", dir, [], 1)).ok).toBe(false);
   expect((await runTestGroups("tests", dir, files.slice(2), 1)).ok).toBe(true);
@@ -147,58 +113,6 @@ test("abnormal exits and output limits cannot be accepted as successful tests", 
   ]);
   expect(failed.exit).toBe(17);
   expect(failed.detail).toContain("failed");
-});
-
-test("partitioned runs preserve native discovery, dynamic titles and every failing worker", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "dn-partition-"));
-  roots.push(dir);
-  mkdirSync(join(dir, "tests"));
-  for (const [i, file] of files.entries()) {
-    writeFileSync(
-      join(dir, file),
-      `
-      import { test, expect } from "bun:test";
-      import { appendFileSync } from "node:fs";
-      for (const name of ["甲", "xy", "ab\\nc", "😀", "a (b).", "x/y", "long".repeat(80)]) {
-        test("dynamic " + name, () => {
-          appendFileSync("seen", JSON.stringify([${i},name])+"\\n");
-          expect(${i}).toBeGreaterThan(1);
-        });
-      }`,
-    );
-  }
-  const seen = () =>
-    readFileSync(join(dir, "seen"), "utf8").trim().split("\n").sort();
-  const native = Bun.spawnSync(
-    [process.execPath, "--no-install", "test", "./tests/"],
-    { cwd: dir },
-  );
-  expect(native.exitCode).toBe(1);
-  const reference = seen();
-  expect(reference).toHaveLength(28);
-  const reviewed = new Map(files.map((f) => [f, sha256File(join(dir, f))]));
-  for (const jobs of [4, 5, 6, 7, 8, 9, 10, 11, 12]) {
-    writeFileSync(join(dir, "seen"), "");
-    const result = await runTestGroups("tests", dir, files, jobs, undefined, {
-      reviewed,
-    });
-    expect(result.ok).toBe(false);
-    expect(result.groups.length).toBeLessThanOrEqual(jobs);
-    expect(result.groups.filter((g) => g.exit !== 0).length).toBeGreaterThan(2);
-    expect(seen()).toEqual(reference);
-  }
-  writeFileSync(join(dir, "seen"), "");
-  const isolated = await runTestGroups("tests", dir, files, 5, undefined, {
-    reviewed,
-    isolateFiles: true,
-  });
-  expect(isolated.ok).toBe(false);
-  expect(isolated.groups.map((g) => g.id)).toEqual([
-    "task-resume-1",
-    "task-resume-2",
-    ...files.slice(1),
-  ]);
-  expect(seen()).toEqual(reference);
 });
 
 test("the test entrypoint preserves native selectors and nonstandard layouts", () => {
@@ -235,33 +149,37 @@ test("the test entrypoint preserves native selectors and nonstandard layouts", (
   expect(nested.stderr.toString()).toContain("nested failed");
 });
 
-test("a passing shard cannot hide an unnamed failure from the native runner", async () => {
-  const cwd = mkdtempSync(join(tmpdir(), "dn-unnamed-"));
-  roots.push(cwd);
-  mkdirSync(join(cwd, "tests"));
-  for (const file of files.slice(0, 2)) {
-    for (const registration of [
-      "test(fail)",
-      'test("",fail)',
-      'test([""].join(""),fail)',
-      "function register(t){ t(fail) } register(test)",
-      "const runner={test}; runner.test(fail)",
-    ]) {
-      writeFileSync(
-        join(cwd, file),
-        `
-        import {test} from "bun:test";
-        for (const suffix of ["a", "aa", "aaa", "aaaa", "aaaaa"]) test("named " + suffix, () => {});
-        function fail(){throw Error("unlabelled failure")}
-        ${registration};
-      `,
-      );
-      const result = await runTestGroups("tests", cwd, [file], 12);
-      expect(result.ok).toBe(false);
-      expect(result.groups).toHaveLength(1);
-      expect(result.detail).toContain("unlabelled failure");
-    }
-  }
+test("native file-level runs execute dynamic, multiline, unicode and unnamed tests without -t filtering", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "dn-native-titles-"));
+  roots.push(dir);
+  mkdirSync(join(dir, "tests"));
+  const sampleFiles = ["./tests/dynamic.test.ts", "./tests/unnamed.test.ts"];
+  writeFileSync(
+    join(dir, sampleFiles[0]!),
+    `
+    import { test, expect } from "bun:test";
+    import { appendFileSync } from "node:fs";
+    for (const name of ["甲", "xy", "ab\\nc", "😀", "a (b).", "x/y", "long".repeat(80)]) {
+      test("dynamic " + name, () => {
+        appendFileSync("seen", JSON.stringify(name) + "\\n");
+        expect(name.length).toBeGreaterThan(0);
+      });
+    }`,
+  );
+  writeFileSync(
+    join(dir, sampleFiles[1]!),
+    `
+    import { test } from "bun:test";
+    test("named", () => {});
+    function fail() { throw Error("unlabelled failure"); }
+    test("", fail);
+    `,
+  );
+  const result = await runTestGroups("tests", dir, sampleFiles, 2);
+  expect(result.ok).toBe(false);
+  expect(result.detail).toContain("unlabelled failure");
+  const seen = readFileSync(join(dir, "seen"), "utf8").trim().split("\n");
+  expect(seen).toHaveLength(7);
 });
 
 test("isolated verification bounds concurrency, reports active files and retains failures in plan order", async () => {

@@ -1,6 +1,4 @@
 import { availableParallelism } from "node:os";
-import { join } from "node:path";
-import { sha256File } from "../shared/hash.ts";
 import { runCheckedStepAsync } from "../shared/diagnostic.ts";
 
 export function testJobs() {
@@ -13,74 +11,58 @@ export function testJobs() {
   return cores >= 6 ? 3 : cores >= 3 ? 2 : 1;
 }
 
-// Bun -t silently omits anonymous tests. A changed suite runs unfiltered
-// until native discovery, stable titles and fixture isolation are rechecked.
-const reviewedSuites: ReadonlyMap<string, string> = new Map([
-  [
-    "./tests/task-resume.test.ts",
-    "66dae8d346a7f893e75241f5aae3b95d8a612a6bbab7a83d836be2e2cedc33c9",
-  ],
-  [
-    "./tests/release-intent.test.ts",
-    "c58421797b08f4f74da5be216bb872d1d74b8d6915e7e9a812965260f39bdde1",
-  ],
-]);
+const HEAVY_SUITES = [
+  "task-delivery",
+  "workflow-properties",
+  "reliability-r4",
+  "task-resume",
+  "task-resume-inheritance",
+  "task-resume-association",
+  "task-resume-staged",
+  "task-resume-restoration",
+  "task-resume-edits",
+  "release-intent",
+  "release-intent-atomic",
+  "release-intent-recovery",
+  "release-intent-properties",
+  "acceptance",
+  "reliability-r5",
+  "reliability-v14x",
+  "reliability-r2",
+  "reliability-r3",
+  "dn",
+  "kit-build-release",
+  "delivery-properties",
+] as const;
 
 export function testGroups(
   files: string[],
   jobs: number,
-  cwd = process.cwd(),
-  reviewed = reviewedSuites,
-) {
+): { id: string; files: string[] }[] {
   const rest = new Set(files);
-  const groups: { id: string; files: string[]; pattern?: string }[] = [];
-  for (const id of ["task-resume", "release-intent"]) {
-    if (groups.length >= jobs - 1) break;
-    const path = "./tests/" + id + ".test.ts";
-    if (!rest.delete(path)) continue;
-    const count =
-      id === "task-resume"
-        ? Math.max(1, Math.round(jobs * 0.4))
-        : jobs >= 6
-          ? 2
-          : 1;
-    if (count === 1 || reviewed.get(path) !== sha256File(join(cwd, path)))
-      groups.push({ id, files: [path] });
-    else {
-      // Measured suite timings favor these periods. Disjoint ranges cover every remainder.
-      const period = Math.max(count, id === "task-resume" ? 7 : 10);
-      for (let i = 0; i < count; i++) {
-        const first = Math.ceil((i * period) / count);
-        const last = Math.ceil(((i + 1) * period) / count) - 1;
-        groups.push({
-          id: `${id}-${i + 1}`,
-          files: [path],
-          pattern: `^(?:[\\s\\S]{${period}})*[\\s\\S]{${first},${last}}$`,
-        });
-      }
-    }
-  }
-  const lanes = Math.min(rest.size, jobs - groups.length);
+  const lanes = Math.min(rest.size, jobs);
+  if (lanes <= 0) return [];
   const ordinary = Array.from({ length: lanes }, () => [] as string[]);
   let i = 0;
-  // Start the longest unsplit suites in separate lanes even when files are added.
+  const push = (file: string) => {
+    const pass = Math.floor(i / lanes);
+    const col = i % lanes;
+    const lane = pass % 2 === 0 ? col : lanes - 1 - col;
+    ordinary[lane]!.push(file);
+    i++;
+  };
+  // Spread known heavy suites across separate lanes in snake order so pass 2 pairs with tail lanes.
   if (lanes > 1) {
-    for (const id of [
-      "task-delivery",
-      "workflow-properties",
-      "reliability-r4",
-    ]) {
+    for (const id of HEAVY_SUITES) {
       const file = "./tests/" + id + ".test.ts";
-      if (rest.delete(file)) ordinary[i++ % lanes]!.push(file);
+      if (rest.delete(file)) push(file);
     }
   }
   for (const path of rest) ordinary[i++ % lanes]!.push(path);
-  for (const [n, files] of ordinary.entries())
-    groups.push({
-      id: lanes > 1 ? `other-${n + 1}` : groups.length ? "other" : "all",
-      files,
-    });
-  return groups;
+  return ordinary.map((laneFiles, n) => ({
+    id: lanes > 1 ? `other-${n + 1}` : "all",
+    files: laneFiles,
+  }));
 }
 
 export async function runTestGroups(
@@ -89,15 +71,12 @@ export async function runTestGroups(
   files: string[],
   jobs: number,
   progress?: (message: string) => void,
-  options: {
-    reviewed?: ReadonlyMap<string, string>;
-    isolateFiles?: boolean;
-  } = {},
+  options: { isolateFiles?: boolean } = {},
 ) {
   const start = performance.now();
   const elapsed = () => Math.round(performance.now() - start);
-  const groups = testGroups(files, jobs, cwd, options.reviewed);
-  // Keep reviewed filters intact and start the first file of each lane together.
+  const groups = testGroups(files, jobs);
+  // Start the first file of each lane together when isolating one file per process.
   const selection = options.isolateFiles
     ? groups
         .flatMap((group) =>
@@ -105,7 +84,7 @@ export async function runTestGroups(
             ...group,
             index,
             files: [file],
-            id: group.pattern ? group.id : file,
+            id: file,
           })),
         )
         .sort((a, b) => a.index - b.index)
@@ -133,20 +112,14 @@ export async function runTestGroups(
     );
   async function run(group: (typeof groups)[number]) {
     const label = options.isolateFiles
-      ? JSON.stringify(group.files[0]) + (group.pattern ? " " + group.id : "")
+      ? JSON.stringify(group.files[0])
       : group.id;
     running.add(label);
     if (options.isolateFiles) notify(`[devnorm] ${id} start ${label}`);
     const before = performance.now();
     const { exit, detail } = await runCheckedStepAsync(
       id,
-      [
-        process.execPath,
-        "--no-install",
-        "test",
-        ...group.files,
-        ...(group.pattern ? ["-t", group.pattern] : []),
-      ],
+      [process.execPath, "--no-install", "test", ...group.files],
       cwd,
     ).catch((error) => ({
       exit: 1,

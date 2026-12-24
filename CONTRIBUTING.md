@@ -34,7 +34,7 @@ Run the checks that apply from the source root. For behavior changes, reproduce 
 | Formal rules or models | `bun run spec:build`, inspect generated changes and run `bun test ./tests/spec.test.ts ./tests/properties-and-diff.test.ts` |
 | Protocols or their implementation | Also run `bun run spec:protocols` |
 
-Run a single suite with `bun test ./tests/spec.test.ts` or all suites with `bun run test`. For a timing failure, keep the original log and try `DEVNORM_TEST_JOBS=1 bun run test`. The [test runner](src/kit/verification-runner.ts) uses up to 12 workers. Before changing a partition checksum, compare native test discovery, names and results with every partition and verify fixture isolation. A changed suite runs in full until that comparison succeeds.
+Run a single suite with `bun test ./tests/spec.test.ts` or all suites with `bun run test`. For a timing failure, keep the original log and try `DEVNORM_TEST_JOBS=1 bun run test`. The [test runner](src/kit/verification-runner.ts) distributes test files across up to 12 workers.
 
 To reproduce the [Verify workflow](https://github.com/samuelj1519/devnorm-source/actions/workflows/verify.yml) on a clean branch, use the same base commit as the push or pull request. For a single commit, use `HEAD^`.
 
@@ -42,7 +42,7 @@ To reproduce the [Verify workflow](https://github.com/samuelj1519/devnorm-source
 DEVNORM_TEST_JOBS=5 DEVNORM_TEST_ISOLATE=1 bun run verify --no-cache --guard-base HEAD^
 ```
 
-CI runs up to five test processes at once. Each file or reviewed partition starts in a fresh process. Look for a `start` line without a matching `exit` if the 15-minute verification step times out. The periodic list shows which processes are still open. It cannot tell you whether a test is making progress.
+CI runs up to five test processes at once. Each file starts in a fresh process. Look for a `start` line without a matching `exit` if the 15-minute verification step times out. The periodic list shows which processes are still open. It cannot tell you whether a test is making progress.
 
 ### Preview the distribution
 
@@ -93,7 +93,7 @@ bun run check:test-guard
 dn gate commit
 ```
 
-Require `guard.verdict=pass` and `checkStatus=passed` from the gate. Preserve existing tests and investigate [exceptions](standard/1-principles.md#15-thresholds-and-exceptions) before continuing. Keep hooks enabled. Use a concise commit subject such as `docs: clarify the first checkout example`.
+Require `guard.verdict=pass` and `checkStatus=passed` from the gate. Preserve existing tests and investigate [exceptions](standard/1-principles.md#15-thresholds-and-exceptions) before continuing. Keep hooks enabled. If `.git/hooks/pre-commit` is already installed, `git commit` runs `dn gate commit` automatically—skip running it manually beforehand (especially on `main`, where `fullCmd` runs `verify:tree`) and prefer committing on a topic branch where `commitCmd` runs in under a second. Use a concise commit subject such as `docs: clarify the first checkout example`.
 
 **After committing**, confirm the worktree is clean. Check all commits since your branch diverged from upstream.
 
