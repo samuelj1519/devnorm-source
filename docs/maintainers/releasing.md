@@ -34,9 +34,8 @@ Before implementation, follow the [formal workflow](../../kit/docs/workflow.md#i
 ## Prepare the candidate
 
 1. Choose an unused version. Update `package.json`, [CHANGELOG.md](../../CHANGELOG.md) and affected card metadata on a task branch. The `devnormProjection` format is independent of the product version.
-2. Keep `requireReleaseReview` enabled in `.devnorm/config.json`. Set `releaseReview.version` to the new version without the leading `v`. Set `releaseReview.tasks` to a nonempty array of all formal task IDs, each listed once.
-3. Confirm prior approvals and independent sign-offs for the exact candidate and each target baseline. Follow the [integration checks](../../standard/2-workflow.md#27-integration-and-closure). If the ledger is in a dedicated directory, supply the same `DEVNORM_STATE_DIR` to the relevant review and release commands.
-4. On the clean candidate branch, confirm `HEAD` is the reviewed commit. Run full verification against the saved source baseline. It must be a strict ancestor of the candidate.
+2. Confirm prior design verification and independent non-author review for the exact candidate and target baseline. Follow the [integration checks](../../standard/2-workflow.md#27-integration-and-closure).
+3. On the clean candidate branch, confirm `HEAD` is the reviewed commit. Run full verification against the saved source baseline. It must be a strict ancestor of the candidate.
 
 ```sh
 CANDIDATE=$(git rev-parse --verify HEAD)

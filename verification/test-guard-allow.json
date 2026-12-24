@@ -28,188 +28,6 @@
       }
     },
     {
-      "file": "tests/release-intent.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T14:35:00+08:00",
-      "reason": "Split 18 verbatim tests into 4 files to remove SHA-256 title-length regex sharding.",
-      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
-      "reviewRef": {
-        "path": "verification/reviews/remove-test-sharder.md",
-        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
-      }
-    },
-    {
-      "file": "tests/release-intent.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T14:35:00+08:00",
-      "reason": "Split 18 verbatim tests into 4 files to remove SHA-256 title-length regex sharding.",
-      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
-      "reviewRef": {
-        "path": "verification/reviews/remove-test-sharder.md",
-        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
-      }
-    },
-    {
-      "file": "tests/verification-runner.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T14:35:00+08:00",
-      "reason": "Retired 3 regex-sharder tests and replaced with native file-level dynamic/unnamed test coverage.",
-      "diffSha256": "1bcc31301f843744c89847aad8914800b4c4a8bea695b05da542b51c10547ec6",
-      "reviewRef": {
-        "path": "verification/reviews/remove-test-sharder.md",
-        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
-      }
-    },
-    {
-      "file": "tests/verification-runner.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T14:35:00+08:00",
-      "reason": "Retired 3 regex-sharder tests and replaced with native file-level dynamic/unnamed test coverage.",
-      "diffSha256": "1bcc31301f843744c89847aad8914800b4c4a8bea695b05da542b51c10547ec6",
-      "reviewRef": {
-        "path": "verification/reviews/remove-test-sharder.md",
-        "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
-      }
-    },
-    {
-      "file": "tests/context-pilot.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "c520e4018f60cbe915fffa3608694fae7d9539c3a5252468656a5d776db25878",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/eval-cost.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "af9e1a6f64b9f7033f1af004857f7659367a46fd040500732a35d5fd9e77156e",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/eval-decisions.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "68c219181d12b98e20ed7d74592217bcecb0c1df95f57c36ca23f0c690b8dcdc",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/eval-first.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "e6b9bcb6fd5bb84359cc05ac9786ccdc237a1d6c0c9c5b024108021dda8beb4c",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/eval-sandbox.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "8843975011589a27cacc4a51af0f1c17dbab2679234a413ef5670a215e4e078d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/eval-trace.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "ed4cdae00a17dabd84764650de0fc598eea302825e1ced33d655ae74f4eae45d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/first-replay.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "0ad163c85b92ac870dc1b5578c930b9d9861ac91a945f27a875ee5d6b2226534",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/kit-capabilities.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Approved cleanup (assertion-decrease) of legacy v1.4.x / cursor-hooks / research-test references.",
-      "diffSha256": "c235e0c7162fa847c1da8d08e46f11446126fa1a6d654ee088622fd6b94d907d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/kit-capabilities.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
-      "diffSha256": "c235e0c7162fa847c1da8d08e46f11446126fa1a6d654ee088622fd6b94d907d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/observed-usage.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired obsolete offline research-script test suite.",
-      "diffSha256": "6c46ee377966d6d32918ac2ecbbf60fd9266ca99e6edae35aab320c6f1af9e1c",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
       "file": "tests/release-properties.test.ts",
       "rule": "assertion-decrease",
       "status": "approved",
@@ -220,162 +38,6 @@
       "reviewRef": {
         "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
         "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/release-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
-      "diffSha256": "0041cfe491bfa345f57e6320695d64516fe36017c6edaac72b2606e882c03e69",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/reliability-r2.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
-      "diffSha256": "ea2210e26049e8e16f1cbfc6c3851a48bbe5d76477383e2a0ede7a68afe8fbaf",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/reliability-r3.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
-      "diffSha256": "5d6989193054074617f202efc4e01f319e4e15e2f1bfc8d014e0affeab881716",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/reliability-r4.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
-      "diffSha256": "7cea930f7d7cdc6f2b232fd9f273e30dbaa5f132f1ffbc4c3089511c734780ad",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/reliability-r5.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
-      "diffSha256": "b8754f5f02d6ee6e61b111c0e6b80013b58b22b8f3f85637ac255ea920c5d689",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/reliability-v14x.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
-      "diffSha256": "43f37c6a8f91129dd7b7a77c48d1c52d3113884e06165e89b37106d9fc6ed48f",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Approved cleanup (assertion-decrease) of legacy v1.4.x / cursor-hooks / research-test references.",
-      "diffSha256": "464c5747d5f2df5bbbf7dae98707b820c026276048d5d4fd22af82a4673b953d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T15:10:00+08:00",
-      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
-      "diffSha256": "464c5747d5f2df5bbbf7dae98707b820c026276048d5d4fd22af82a4673b953d",
-      "reviewRef": {
-        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
-        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
-      }
-    },
-    {
-      "file": "tests/delivery-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T16:00:00+08:00",
-      "reason": "Updated generated README assertion from audited Lean 4 theorems count to rules count matching kit/templates/README.md.tmpl.",
-      "diffSha256": "eed967d32cfd9bcf73d8f463138e5c402b74ab1125f49cf97ceba2d848c0c2a4",
-      "reviewRef": {
-        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
-        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
-      }
-    },
-    {
-      "file": "tests/model-binding.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T16:00:00+08:00",
-      "reason": "Switched taskSamples reference to TASK_MODEL_SAMPLES from src/spec/rules.ts; expected map and assertions are unchanged.",
-      "diffSha256": "8caf8d0f3598d5fa28c85aaeba05ed1592fb7891b916d8b9d0dad44e23aeafdc",
-      "reviewRef": {
-        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
-        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
-      }
-    },
-    {
-      "file": "tests/review-snapshot.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T16:00:00+08:00",
-      "reason": "Deleted alongside retired research helper scripts/eval/review-snapshot.ts.",
-      "diffSha256": "0c54f88cd8163eb7161e0b4b9fdbea673784abbcb6b71719e85d058549973905",
-      "reviewRef": {
-        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
-        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
-      }
-    },
-    {
-      "file": "tests/spec.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T16:00:00+08:00",
-      "reason": "Replaced Lean spec.json/spec.lock.json assertions with exhaustive TypeScript src/spec/rules.ts and retained OPTIONAL_PROTOCOLS checks.",
-      "diffSha256": "f5781a67572337aef6a11ba48d453bb66e45e48bd06d4f5f30c6a22314cbd6ad",
-      "reviewRef": {
-        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
-        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
       }
     },
     {
@@ -392,123 +54,6 @@
       }
     },
     {
-      "file": "tests/dn.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T16:02:00+08:00",
-      "reason": "Updated dn explain assertion from removed Lean theorems field to guards and cards from src/spec/rules.ts.",
-      "diffSha256": "58a2598763d65ed45be581e3088d692e89ef3afa8628d686aa24453c275aa216",
-      "reviewRef": {
-        "path": "verification/reviews/phase1-remove-lean-and-eval-cruft.md",
-        "sha256": "8dd57d4f8b233cf36c15a5bd9f5c96e8387e9759d2c43c0daa0ded4c4b45ffbc"
-      }
-    },
-    {
-      "file": "tests/acceptance.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "e6f81d467dad694792d7f772c5e2ab09971c68e81e5d3eae9777f2221221c54b",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/behavior-acceptance.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "e72375bed2ab8969b8ffb8af740704360a308c38ab5382286bcde4f175c92205",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/budget-targets.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "da2c058f6720bcb3cee37227e7d3bbfe3121d1a2ff00fef4a39521d29cb2f96c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/delivery-properties.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "64a2c68dff8bd7dd68dbcf33891f42503d56cccb52de0ccfdfa68e227d002bdd",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/delivery-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "64a2c68dff8bd7dd68dbcf33891f42503d56cccb52de0ccfdfa68e227d002bdd",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/dn.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "eda9d5181f45534466d8ad7354ac28cd0c1daa5d4cf1220f9761d068d87319ea",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/dn.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "eda9d5181f45534466d8ad7354ac28cd0c1daa5d4cf1220f9761d068d87319ea",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/eval-kit.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "b9e7822bd636a6eb577ba38526faf21c73f87b9fa186fbf094467f4d1dd5276e",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
       "file": "tests/feedback-store.test.ts",
       "rule": "assertion-decrease",
       "status": "approved",
@@ -535,162 +80,6 @@
       }
     },
     {
-      "file": "tests/feedback.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "f43fb34dfa358c1e8877ec1418669745ebb928c0eed42c1d6ee1101208b8f8ec",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/health-lifecycle.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "f651cc232d8196d354802d5f16de09b3b8e052a6c6f84c559ba089a42c610070",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-build-release.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "2e415114a6a36a39f9d36389cbb8512cb00725e24a20510a4c118ed06476dd1b",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-capabilities.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "f8339f66b7ae677c633532af299527fcc81b971498640506037b2e814bdd3e0c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-guidance.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "039ca0919392773c8a2354cd01a31ea91314b5b580c6aa232615621d9a0335c6",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-guidance.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "039ca0919392773c8a2354cd01a31ea91314b5b580c6aa232615621d9a0335c6",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/ledger-bridge.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "397b851833e8c0afa60d800481566122567804875eb1e246d712fbe701d3c03a",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/model-binding.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "02e5a1ac0ef1f5ef875885b269fe0205df62443150f244b1b1d469c0692c4a22",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/model-binding.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "02e5a1ac0ef1f5ef875885b269fe0205df62443150f244b1b1d469c0692c4a22",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/plan-set.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "c15622cf37bf2a7afbdd80e18227163302f7698a3645296ca90f737314a8f403",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/properties-and-diff.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "24e7281397203179ea0361a6b739f13084850f3644dc077c7e0fa1bd3ecb832a",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/properties-and-diff.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "24e7281397203179ea0361a6b739f13084850f3644dc077c7e0fa1bd3ecb832a",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
       "file": "tests/release-intent-properties.test.ts",
       "rule": "assertion-decrease",
       "status": "approved",
@@ -711,71 +100,6 @@
       "approvedAt": "2026-12-24T08:25:00Z",
       "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
       "diffSha256": "0d5e9d8cfad0c21f070c0c16fab6685f0f3800f8d8dae95050cde0634739ee55",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/repair-route.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "64add67e4258a1e0537989be9818367bf153b0cfa7b954a2c10ecbb82d6ae5b7",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/sentinel.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "14c803191143699b34e79a0ced318f2c3a3ae9c582ae181cc67eb8f2cd6e4af3",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/spec.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "3e39732cff45205e38414cac280c683db264ed7202b8e37e123a348cbffdbd39",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/stage-handoff.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "26f7723d7981eae56733891e4e82e82b1e96925f979ab76204d0039a5143353a",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/task-delivery.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "cf0ca20f3068a08d871371e6db1ac04b6ca85e029ec873743bed882af416f383",
       "reviewRef": {
         "path": "verification/reviews/v2-clean-break.md",
         "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
@@ -860,240 +184,6 @@
       }
     },
     {
-      "file": "tests/task-resume.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "c42e4061674abe7662f7954c30f3c2faacab5eecf95281f9012fdab5ddf91bc2",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "b7a716e2498280c8231b74049631751ad39a2a0a037499854b19044a2386cb5c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (Phases 2-4): retired obsolete v1 tests or updated retained tests for protocolVersion 2 / zero SQLite / 7 cards / 3 explicit skills.",
-      "diffSha256": "b7a716e2498280c8231b74049631751ad39a2a0a037499854b19044a2386cb5c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/behavior-acceptance.test.ts",
-      "rule": "delete-or-rename",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "12910e2b0260ff6ea7bd64e9d66c165b433c999307c038ca3a3c0d6eba4547e4",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/delivery-properties.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "0dbfd213ed4c0498577b3c403a7407c565d7dbfaa4c2f2b6ea884c9fbec9d90c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/delivery-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "0dbfd213ed4c0498577b3c403a7407c565d7dbfaa4c2f2b6ea884c9fbec9d90c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/dn.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/dn.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-build-release.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "7d788b0cf4ec919749da4ae92b3e27982d3737c369df46d119eff85535ab7f42",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-guidance.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/kit-guidance.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/model-binding.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/model-binding.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/properties-and-diff.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/properties-and-diff.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/spec.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "695a189f65aba1b83f344a18dae10aacd0dea4860d2573ad5bfa69c4b7755c45",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "assertion-decrease",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "0deb83dba3a21ca3fd557b85f05c6cbe1465ccdfee2a3d6d9c29575f3b0c0aac",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
-      "file": "tests/workflow-properties.test.ts",
-      "rule": "source-and-assertion",
-      "status": "approved",
-      "approver": "samuelj1519",
-      "approvedAt": "2026-12-24T08:25:00Z",
-      "reason": "DevNorm 2.0 clean-break refactor (combined main..refactor/v2 range): Phase 1 Lean removal + Phases 2-4 v2 CLI/guard/kit.",
-      "diffSha256": "0deb83dba3a21ca3fd557b85f05c6cbe1465ccdfee2a3d6d9c29575f3b0c0aac",
-      "reviewRef": {
-        "path": "verification/reviews/v2-clean-break.md",
-        "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
-      }
-    },
-    {
       "file": "tests/dn-v2.test.ts",
       "rule": "source-and-assertion",
       "status": "approved",
@@ -1104,6 +194,630 @@
       "reviewRef": {
         "path": "verification/reviews/v2-op-safetoretry-fix.md",
         "sha256": "e52d08e543621266fec94f32d5b7ae9f4fbbaa0334a153862d82cf9ec5642755"
+      }
+    },
+    {
+      "file": "tests/acceptance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "e6f81d467dad694792d7f772c5e2ab09971c68e81e5d3eae9777f2221221c54b",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/behavior-acceptance.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "12910e2b0260ff6ea7bd64e9d66c165b433c999307c038ca3a3c0d6eba4547e4",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/budget-targets.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "da2c058f6720bcb3cee37227e7d3bbfe3121d1a2ff00fef4a39521d29cb2f96c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/context-pilot.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "c520e4018f60cbe915fffa3608694fae7d9539c3a5252468656a5d776db25878",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "2397fedf4992db2970db4771d61fbfb105656e5100cd30a75bbbcfd9947f197a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/delivery-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "2397fedf4992db2970db4771d61fbfb105656e5100cd30a75bbbcfd9947f197a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/dn.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "65d0a90d59e70f7144936f3ff3eee8177fc2d4787dd0f8284afa6f8cd1571c7c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-cost.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "af9e1a6f64b9f7033f1af004857f7659367a46fd040500732a35d5fd9e77156e",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-decisions.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "68c219181d12b98e20ed7d74592217bcecb0c1df95f57c36ca23f0c690b8dcdc",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-first.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "e6b9bcb6fd5bb84359cc05ac9786ccdc237a1d6c0c9c5b024108021dda8beb4c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-kit.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "b9e7822bd636a6eb577ba38526faf21c73f87b9fa186fbf094467f4d1dd5276e",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-sandbox.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "8843975011589a27cacc4a51af0f1c17dbab2679234a413ef5670a215e4e078d",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/eval-trace.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "ed4cdae00a17dabd84764650de0fc598eea302825e1ced33d655ae74f4eae45d",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/feedback.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "f43fb34dfa358c1e8877ec1418669745ebb928c0eed42c1d6ee1101208b8f8ec",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/first-replay.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "0ad163c85b92ac870dc1b5578c930b9d9861ac91a945f27a875ee5d6b2226534",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/health-lifecycle.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "bad46908ddaefdb9a9adb2f5bb31e20b067e703542cce842f1d7033d79a904d5",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/kit-build-release.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "07dcdf4767d2e9fff36bc6f09920f6c3453df39aadf6148a1805ceba88552817",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/kit-capabilities.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "f13e62f9c70b35bdf9fbbb0f3a6c04a88fc4e936159c80dccd796d26a0f1814e",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/kit-capabilities.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "f13e62f9c70b35bdf9fbbb0f3a6c04a88fc4e936159c80dccd796d26a0f1814e",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/kit-guidance.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "71c307864bd7c0c55f4db83131c77efd8658c2a5ea7825028d8afedae4e6628f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/ledger-bridge.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "397b851833e8c0afa60d800481566122567804875eb1e246d712fbe701d3c03a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/model-binding.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "9b7244ddf06c6a2bb7c59a349a7eda8e40481149246971adef2b49677261537f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/observed-usage.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "6c46ee377966d6d32918ac2ecbbf60fd9266ca99e6edae35aab320c6f1af9e1c",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/plan-set.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "c15622cf37bf2a7afbdd80e18227163302f7698a3645296ca90f737314a8f403",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/properties-and-diff.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "8a7a1fe827cc318527bda37b45658c8e93514524421db76a15824f7b70a7b418",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/release-intent.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/release-intent.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "84dc81aed9e7105df9c3052babdf031bd193d523af81993c8cfdac273a102001",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/release-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "eec8bdaa521f450c36034bed1090eabf9ae24a0a75ddc46690b083bf3b879446",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/reliability-r2.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "ea2210e26049e8e16f1cbfc6c3851a48bbe5d76477383e2a0ede7a68afe8fbaf",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/reliability-r3.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "5d6989193054074617f202efc4e01f319e4e15e2f1bfc8d014e0affeab881716",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/reliability-r4.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "7cea930f7d7cdc6f2b232fd9f273e30dbaa5f132f1ffbc4c3089511c734780ad",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/reliability-r5.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "b8754f5f02d6ee6e61b111c0e6b80013b58b22b8f3f85637ac255ea920c5d689",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/reliability-v14x.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "43f37c6a8f91129dd7b7a77c48d1c52d3113884e06165e89b37106d9fc6ed48f",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/repair-route.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "64add67e4258a1e0537989be9818367bf153b0cfa7b954a2c10ecbb82d6ae5b7",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/review-snapshot.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "0c54f88cd8163eb7161e0b4b9fdbea673784abbcb6b71719e85d058549973905",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/sentinel.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "14c803191143699b34e79a0ced318f2c3a3ae9c582ae181cc67eb8f2cd6e4af3",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/spec.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "10994479fd276be346952cff0eec7988e98457675af44118b8eedb341cd01ded",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/stage-handoff.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "26f7723d7981eae56733891e4e82e82b1e96925f979ab76204d0039a5143353a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/task-delivery.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "613abe2de369ad2354295d631a3bf212c9407850c1625d07483d55af3b9fad3a",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/task-resume.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (delete-or-rename).",
+      "diffSha256": "78a5716c79b59b9bd4e804dd4fc3bba2c14640c94d6b0da8ee5ee9ecd4936ca4",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/verification-runner.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "b6198d06725a73d6b8211cdb3c17860f5bb53b206c1628810880dea8c3bdfc97",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/verification-runner.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "b6198d06725a73d6b8211cdb3c17860f5bb53b206c1628810880dea8c3bdfc97",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (assertion-decrease).",
+      "diffSha256": "781668dc23b95760b3676d14043a63ffb1df4bb27930b224d05fd8cdec4fb46d",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T16:40:00+08:00",
+      "reason": "Approved DevNorm 2.0.0 consolidated v0.1.0..v2.0.0 release range exception (source-and-assertion).",
+      "diffSha256": "781668dc23b95760b3676d14043a63ffb1df4bb27930b224d05fd8cdec4fb46d",
+      "reviewRef": {
+        "path": "verification/reviews/v2-release-range.md",
+        "sha256": "7431c20d9f1b3ac0ecc14467f158c86744cf787be5f74a61dade2a88c2541d8d"
       }
     }
   ]

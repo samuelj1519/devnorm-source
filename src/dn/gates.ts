@@ -115,6 +115,8 @@ function readGitObjectText(cwd: string, spec: string): string | null {
   return res.code === 0 ? res.stdout : null;
 }
 
+const HistoricalProjectConfigSchema = z.object(ProjectConfigSchema.shape);
+
 export function loadProjectConfigFromGitObject(
   cwd: string,
   spec: string,
@@ -122,6 +124,16 @@ export function loadProjectConfigFromGitObject(
   const raw = readGitObjectText(cwd, spec);
   if (raw === null) return null;
   return ProjectConfigSchema.parse(JSON.parse(raw));
+}
+
+/** Parses historical base/remote configs while ignoring retired v1 keys. */
+export function loadHistoricalProjectConfigFromGitObject(
+  cwd: string,
+  spec: string,
+): ProjectConfig | null {
+  const raw = readGitObjectText(cwd, spec);
+  if (raw === null) return null;
+  return HistoricalProjectConfigSchema.parse(JSON.parse(raw));
 }
 
 export function commitPolicy(root: string, head = "HEAD") {
@@ -137,8 +149,10 @@ export function commitPolicy(root: string, head = "HEAD") {
 
 export function rangePolicy(root: string, base: string, head: string) {
   return (
-    loadProjectConfigFromGitObject(root, base + ":.devnorm/config.json") ??
-    loadProjectConfigFromGitObject(root, head + ":.devnorm/config.json")
+    loadHistoricalProjectConfigFromGitObject(
+      root,
+      base + ":.devnorm/config.json",
+    ) ?? loadProjectConfigFromGitObject(root, head + ":.devnorm/config.json")
   );
 }
 
@@ -573,7 +587,7 @@ export function gatePush(opts: {
           .code === 0;
 
       const remoteCfg = remoteExistsLocally
-        ? loadProjectConfigFromGitObject(
+        ? loadHistoricalProjectConfigFromGitObject(
             repoRoot,
             `${remoteSha}:.devnorm/config.json`,
           )

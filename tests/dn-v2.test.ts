@@ -599,4 +599,53 @@ describe("DevNorm 2.0 CLI surface", () => {
     expect(readback.ok).toBe(true);
     expect(readback.readback).toBe("confirmed");
   });
+
+  test("gate integrate and gate push --pre-push accept legacy v1 keys in historical base/remote configs", () => {
+    const repo = initGitRepo("dn-v2-legacy-cfg-");
+    mkdirSync(path.join(repo, ".devnorm"), { recursive: true });
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["true"],
+        targetBranches: ["main"],
+        requireReleaseReview: true,
+        hooksInstalled: false,
+        roles: { review: { tier: "deep" } },
+      }),
+    );
+    writeFileSync(path.join(repo, "app.ts"), "export const v = 1;\n");
+    gitOrThrow(["add", "."], { cwd: repo });
+    gitOrThrow(["commit", "-qm", "v1 base"], { cwd: repo });
+    const baseSha = gitOrThrow(["rev-parse", "HEAD"], { cwd: repo }).trim();
+
+    gitOrThrow(["checkout", "-qb", "upgrade-v2"], { cwd: repo });
+    writeFileSync(
+      path.join(repo, ".devnorm", "config.json"),
+      JSON.stringify({
+        commitCmd: ["true"],
+        quickCmd: ["true"],
+        fullCmd: ["true"],
+        targetBranches: ["main"],
+        antiPatterns: { mode: "warn" },
+        secretScan: { enabled: true },
+      }),
+    );
+    writeFileSync(path.join(repo, "app.ts"), "export const v = 2;\n");
+    gitOrThrow(["add", "."], { cwd: repo });
+    gitOrThrow(["commit", "-qm", "v2 upgrade"], { cwd: repo });
+    const headSha = gitOrThrow(["rev-parse", "HEAD"], { cwd: repo }).trim();
+
+    const integ = gateIntegrate({ cwd: repo, base: "main" });
+    expect(integ.ok).toBe(true);
+    expect(integ.fullCheck.status).toBe("passed");
+
+    const prePush = gatePush({
+      cwd: repo,
+      prePush: true,
+      prePushStdin: `refs/heads/main ${headSha} refs/heads/main ${baseSha}\n`,
+    });
+    expect(prePush.ok).toBe(true);
+  });
 });
