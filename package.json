@@ -4,7 +4,7 @@
   "license": "MIT",
   "repository": "github:samuelj1519/devnorm-source",
   "devnormProjection": 2,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.3.11",

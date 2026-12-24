@@ -2,7 +2,7 @@
 id: deliver
 rules: [integration-trusted-full, git-delivery, production-recovery]
 sources: [standard/2-workflow.md, standard/5-delivery.md]
-synced: 2.0.0
+synced: 2.0.1
 ---
 # Integrate and deliver
 

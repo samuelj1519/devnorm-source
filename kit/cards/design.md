@@ -2,7 +2,7 @@
 id: design
 rules: [simple-route, prior-design-review]
 sources: [standard/1-principles.md, standard/2-workflow.md]
-synced: 2.0.0
+synced: 2.0.1
 ---
 # Design
 
