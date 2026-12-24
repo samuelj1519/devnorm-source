@@ -1092,6 +1092,19 @@
         "path": "verification/reviews/v2-clean-break.md",
         "sha256": "1959225cdf238c43117978d4ac6f6b12709eced8bc156271edde0c1521d9365a"
       }
+    },
+    {
+      "file": "tests/dn-v2.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T08:30:00Z",
+      "reason": "Fix dn op safeToRetry per Phase 5 verifier finding #19: true for confirmed failed, false for started/unknown/succeeded.",
+      "diffSha256": "9c46bc0c15bbb216471938985e21f5bb41a93f1c645a64621a75ed47ca0d69ca",
+      "reviewRef": {
+        "path": "verification/reviews/v2-op-safetoretry-fix.md",
+        "sha256": "e52d08e543621266fec94f32d5b7ae9f4fbbaa0334a153862d82cf9ec5642755"
+      }
     }
   ]
 }

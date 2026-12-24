@@ -421,7 +421,16 @@ describe("DevNorm 2.0 CLI surface", () => {
     expect(conflict.exitCode).toBe(1);
     expect(String(conflict.json?.error)).toContain("op-id-conflict");
 
-    // started -> unknown
+    // started -> safeToRetry=false
+    const stStarted = runCli(
+      ["op", "status", "--store", storeDir, "--id", "op-1"],
+      cwd,
+    );
+    expect(
+      (stStarted.json?.ops as Array<{ safeToRetry: boolean }>)[0]?.safeToRetry,
+    ).toBe(false);
+
+    // started -> unknown (safeToRetry=false)
     const unk = runCli(
       [
         "op",
@@ -440,6 +449,7 @@ describe("DevNorm 2.0 CLI surface", () => {
       cwd,
     );
     expect(unk.exitCode).toBe(0);
+    expect((unk.json?.op as { safeToRetry: boolean }).safeToRetry).toBe(false);
 
     // unknown -> started rejected
     const back = runCli(
@@ -503,7 +513,7 @@ describe("DevNorm 2.0 CLI surface", () => {
     expect(afterFail.exitCode).toBe(1);
     expect(String(afterFail.json?.error)).toContain("op-already-terminal");
 
-    // status is read-only and reports safeToRetry=false
+    // status is read-only and reports safeToRetry=true only for confirmed failed
     const st = runCli(
       ["op", "status", "--store", storeDir, "--id", "op-1"],
       cwd,
@@ -516,8 +526,29 @@ describe("DevNorm 2.0 CLI surface", () => {
     }>;
     expect(ops).toHaveLength(1);
     expect(ops[0]?.status).toBe("failed");
-    expect(ops[0]?.safeToRetry).toBe(false);
+    expect(ops[0]?.safeToRetry).toBe(true);
     expect(ops[0]?.history).toHaveLength(3);
+
+    // succeeded op reports safeToRetry=false
+    const okOp = runCli(
+      [
+        "op",
+        "record",
+        "--store",
+        storeDir,
+        "--id",
+        "op-2",
+        "--action",
+        "deploy",
+        "--target",
+        "prod",
+        "--status",
+        "succeeded",
+      ],
+      cwd,
+    );
+    expect(okOp.exitCode).toBe(0);
+    expect((okOp.json?.op as { safeToRetry: boolean }).safeToRetry).toBe(false);
 
     // Corrupt JSONL fails closed
     writeFileSync(path.join(storeDir, "ops.jsonl"), "{broken\n", { flag: "a" });

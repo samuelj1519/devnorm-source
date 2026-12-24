@@ -8,7 +8,7 @@
 | --- | --- |
 | `dn` is missing or capabilities mismatch | Restore the complete trusted Kit and rerun [the CLI check](../README.md#quick-start) (`protocolVersion=2`). Verify any substitute's origin before executing it. |
 | `dn init` failed or skipped a hook | Inspect `.devnorm/config.json` and both hook files in `git rev-parse --git-path hooks`. Preserve existing hooks unless replacement is approved. |
-| `incomplete-route-facts` (exit 2) | Investigate read-only and supply the missing risk flags, or pass `--direct` only after confirming all 6 direct-path facts. |
+| `incomplete-route-facts` (exit 1) | Investigate read-only and supply the missing risk flags, or pass `--direct` only after confirming all 6 direct-path facts. |
 | Exit `0` with incomplete result | Inspect `probe.status` for `audit`, `checkStatus` for `gate commit`, `status` and `uncovered` for `health run`, or `verdict` for `verify`. |
 | `dn op record` returns `op-id-conflict`, `op-already-terminal` or `invalid-op-transition` | Do not mint a new ID to bypass an active or unknown op. Run `dn op status --id <ID>` and verify the real destination state first; mint a new ID only for an authorized retry after confirmed `failed`. |
 | `dn review prep --cleanup` refuses to remove a directory | It only removes linked non-main Git worktrees reported by `git worktree list --porcelain`. Check the exact path. |

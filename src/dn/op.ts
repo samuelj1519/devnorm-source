@@ -157,7 +157,7 @@ function summarizeOpHistory(history: OpRecord[]): OpSummary {
     key: latest.key,
     detail: latest.detail,
     recordedAt: latest.recordedAt,
-    safeToRetry: false,
+    safeToRetry: latest.status === "failed",
     guidance,
     history,
   };
