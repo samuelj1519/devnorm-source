@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MANDATORY_FULL_VERIFY_STEPS, runVerify } from "../src/kit/verify.ts";
-import { gitOrThrow } from "../src/shared/git.ts";
+import { getHeadCommit, gitOrThrow } from "../src/shared/git.ts";
 
 const sourceRoot = join(import.meta.dir, "..");
 
@@ -78,6 +78,15 @@ import { writeFileSync } from "node:fs";
 test("ok", () => {
   writeFileSync("tests-ran.marker", "ran");
   expect(1).toBe(1);
+});
+`,
+  );
+  put(
+    "tests/keep.test.ts",
+    `import { expect, test } from "bun:test";
+
+test("keep", () => {
+  expect(2).toBe(2);
 });
 `,
   );
@@ -153,3 +162,45 @@ test("runVerify runs static checks in parallel and skips tests on static, guard,
     expect(stepIds).toContain(required);
   }
 }, 60_000);
+
+test("default verification guards the committed delta from upstream, origin or the parent", async () => {
+  using repoFixture = makeMinimalRepo();
+  const cwd = repoFixture.cwd;
+  const repo = (...args: string[]) => repoFixture.git(...args);
+  const initial = getHeadCommit(cwd);
+  const file = "tests/smoke.test.ts";
+  repo("rm", file);
+  repo("commit", "-q", "-m", "remove test");
+  const removed = getHeadCommit(cwd);
+  repo("commit", "-q", "--allow-empty", "-m", "same tree");
+  repo("remote", "add", "origin", join(cwd, "..", "unused.git"));
+  const origin = "refs/remotes/origin/main";
+  repo("update-ref", origin, removed);
+  repo("update-ref", "refs/remotes/origin/reviewed", initial);
+  repo("branch", "--set-upstream-to=origin/reviewed");
+  for (const from of ["upstream", "origin", "parent", "restored"]) {
+    if (from === "origin") {
+      repo("branch", "--unset-upstream");
+      repo("update-ref", origin, initial);
+    }
+    if (from === "parent") {
+      repo("update-ref", "-d", origin);
+      repo("switch", "-q", "-c", "parent-case", removed);
+    }
+    if (from === "restored") {
+      repo("restore", "--source", initial, "--staged", "--worktree", file);
+      repo("commit", "-q", "-m", "restore test");
+    }
+    const result = await runVerify(cwd, { noCache: true });
+    const guard = result.steps.find((s) => s.id === "check:test-guard")!;
+    const restored = from === "restored";
+    expect(result.guardBase, from).toBe(restored ? removed : initial);
+    expect(guard.ok, from).toBe(restored);
+    expect(
+      result.steps.filter((step) => !step.ok).map((step) => step.id),
+      from,
+    ).toEqual(restored ? [] : ["check:test-guard"]);
+    if (!restored)
+      expect(guard.detail, from).toContain("delete-or-rename:" + file);
+  }
+}, 90_000);

@@ -14,7 +14,6 @@ export function testJobs() {
 const HEAVY_SUITES = [
   "task-delivery",
   "workflow-properties",
-  "reliability-r4",
   "task-resume",
   "task-resume-inheritance",
   "task-resume-association",
@@ -26,13 +25,11 @@ const HEAVY_SUITES = [
   "release-intent-recovery",
   "release-intent-properties",
   "acceptance",
-  "reliability-r5",
-  "reliability-v14x",
-  "reliability-r2",
-  "reliability-r3",
   "dn",
   "kit-build-release",
   "delivery-properties",
+  "health-lifecycle",
+  "guard-semantic",
 ] as const;
 
 export function testGroups(

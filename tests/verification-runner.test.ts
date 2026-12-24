@@ -40,7 +40,7 @@ test("full and affected selections partition exactly across all worker limits", 
 });
 
 test("long unsplit suites start apart even when file order would collide", () => {
-  const long = ["task-delivery", "workflow-properties", "reliability-r4"].map(
+  const long = ["task-delivery", "workflow-properties", "task-resume"].map(
     (id) => "./tests/" + id + ".test.ts",
   );
   const inputs = long.flatMap((file, i) => [file, "a" + i, "b" + i]);

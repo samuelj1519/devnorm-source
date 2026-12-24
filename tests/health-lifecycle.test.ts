@@ -1,15 +1,20 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { auditProject } from "../src/dn/audit.ts";
 import {
   getHealthStatus,
   healthTaskSummary,
   openHealthCycle,
   closeHealthCycle,
+  recordHealthFinding,
+  runHealthChecks,
 } from "../src/dn/health.ts";
-import { openStateDb } from "../src/dn/state.ts";
+import { checkDeliveryReport } from "../src/dn/report.ts";
+import { openStateDb, resolveStateDir } from "../src/dn/state.ts";
+import { getHeadCommit, gitOrThrow } from "../src/shared/git.ts";
 
 function fixture() {
   const cwd = mkdtempSync(join(tmpdir(), "dn-health-"));
@@ -648,3 +653,155 @@ test("newly confirmed scope participates in recurrence checks even without a mat
     pending: [{ target: "api" }],
   });
 }, 15000);
+
+test("state dir normalizes to Git root, health run reports partial on mixed pass/not_run, audit detects hook mismatch, and report check verifies HEAD & failures", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "devnorm-honesty-"));
+  const origDevnormState = process.env.DEVNORM_STATE_DIR;
+  const origTmpdir = process.env.TMPDIR;
+  try {
+    const repo = join(tmp, "repo");
+    mkdirSync(repo, { recursive: true });
+    gitOrThrow(["init", "-b", "main", repo]);
+    gitOrThrow(["config", "user.email", "dev@test.local"], { cwd: repo });
+    gitOrThrow(["config", "user.name", "Dev"], { cwd: repo });
+    const sub = join(repo, "src/nested");
+    mkdirSync(sub, { recursive: true });
+    writeFileSync(join(sub, "a.ts"), "export const a = 1;\n");
+    gitOrThrow(["add", "."], { cwd: repo });
+    gitOrThrow(["commit", "-m", "init"], { cwd: repo });
+
+    // 1. State dir from repo root and nested subdir MUST be identical (isolated from caller env!)
+    const isoTmp = join(tmp, "iso-state-tmp");
+    mkdirSync(isoTmp, { recursive: true });
+    const prevDevnormState = process.env.DEVNORM_STATE_DIR;
+    const prevTmpdir = process.env.TMPDIR;
+    delete process.env.DEVNORM_STATE_DIR;
+    process.env.TMPDIR = isoTmp;
+
+    expect(resolveStateDir(repo)).toBe(resolveStateDir(sub));
+
+    // Verify 2nd occurrence across repo root and nested subdir triggers prevention!
+    expect(openHealthCycle({ cwd: repo, cycleId: "c1" }).ok).toBe(true);
+    const f1 = recordHealthFinding({
+      cwd: repo,
+      cycleId: "c1",
+      issueClass: "drift",
+      summary: "from root",
+    });
+    expect((f1 as { classOccurrences?: number }).classOccurrences).toBe(1);
+    expect(closeHealthCycle({ cwd: repo, cycleId: "c1" }).ok).toBe(true);
+
+    expect(openHealthCycle({ cwd: sub, cycleId: "c2" }).ok).toBe(true);
+    const f2 = recordHealthFinding({
+      cwd: sub,
+      cycleId: "c2",
+      issueClass: "drift",
+      summary: "from subdir",
+    });
+    expect((f2 as { classOccurrences?: number }).classOccurrences).toBe(2);
+    expect((f2 as { requiresPrevention?: boolean }).requiresPrevention).toBe(
+      true,
+    );
+    expect(closeHealthCycle({ cwd: sub, cycleId: "c2" }).ok).toBe(false);
+
+    if (prevDevnormState === undefined) {
+      delete process.env.DEVNORM_STATE_DIR;
+    } else {
+      process.env.DEVNORM_STATE_DIR = prevDevnormState;
+    }
+    if (prevTmpdir === undefined) {
+      delete process.env.TMPDIR;
+    } else {
+      process.env.TMPDIR = prevTmpdir;
+    }
+
+    // 2. health run with 1 pass + 1 missing tool -> status "partial" (NOT "passed")
+    mkdirSync(join(repo, ".devnorm"), { recursive: true });
+    writeFileSync(
+      join(repo, ".devnorm/config.json"),
+      JSON.stringify({
+        hooksInstalled: true,
+        fullCmd: ["true"],
+        healthCmds: [
+          { name: "ok-one", cmd: ["true"] },
+          { name: "missing-one", cmd: ["__missing_binary_v14x__"] },
+        ],
+      }),
+    );
+    const hRes = runHealthChecks({ cwd: repo });
+    expect(hRes.ok).toBe(true);
+    if (hRes.ok) {
+      expect(hRes.report.status).toBe("partial");
+      expect(hRes.report.passedCount).toBe(1);
+      expect(hRes.report.notRunCount).toBe(1);
+    }
+
+    // 3. audit catches config.hooksInstalled=true mismatch when physical git hooks are missing
+    const aud = auditProject({ cwd: repo });
+    expect(aud.ok).toBe(true);
+    if (aud.ok) {
+      expect(
+        aud.report.uncovered.some((u) =>
+          u.includes("config-hooksInstalled-mismatch-with-git-hooks"),
+        ),
+      ).toBe(true);
+    }
+
+    // 4. report check catches stale HEAD, missing physical hooks despite hooksInstalled=true, empty verified, and exit!=0
+    const head = getHeadCommit(repo);
+    const staleHeadRep = checkDeliveryReport({
+      cwd: repo,
+      rawJson: JSON.stringify({
+        headSha: "deadbee",
+        verified: [{ check: "full", exit: 0 }],
+        gaps: [],
+        unrun: [],
+        uncovered: ["hooks missing"],
+      }),
+    });
+    expect(staleHeadRep.ok).toBe(false);
+    expect(staleHeadRep.fail.some((f) => f.includes("stale-head-sha"))).toBe(
+      true,
+    );
+
+    const emptyVerRep = checkDeliveryReport({
+      cwd: repo,
+      rawJson: JSON.stringify({
+        headSha: head,
+        verified: [],
+        gaps: [],
+        unrun: [],
+      }),
+    });
+    expect(emptyVerRep.ok).toBe(false);
+    expect(
+      emptyVerRep.fail.some((f) => f.includes("empty-verified-list")),
+    ).toBe(true);
+
+    const failedCheckRep = checkDeliveryReport({
+      cwd: repo,
+      rawJson: JSON.stringify({
+        headSha: head,
+        verified: [{ check: "full", exit: 1 }],
+        gaps: ["full failed"],
+        unrun: [],
+        uncovered: ["hooks missing"],
+      }),
+    });
+    expect(failedCheckRep.ok).toBe(false);
+    expect(failedCheckRep.schemaValid).toBe(true);
+    expect(failedCheckRep.deliveryVerdict).toBe("fail");
+  } finally {
+    if (origDevnormState === undefined) {
+      delete process.env.DEVNORM_STATE_DIR;
+    } else {
+      process.env.DEVNORM_STATE_DIR = origDevnormState;
+    }
+    if (origTmpdir === undefined) {
+      delete process.env.TMPDIR;
+    } else {
+      process.env.TMPDIR = origTmpdir;
+    }
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

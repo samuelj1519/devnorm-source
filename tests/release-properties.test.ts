@@ -1,8 +1,9 @@
-import { historicalSource } from "./kit-contract.ts";
 import { classify } from "../src/kit/release-git.ts";
 import { buildKit } from "../src/kit/build.ts";
 import { join } from "node:path";
 import {
+  copyFileSync,
+  cpSync,
   mkdtempSync,
   rmSync,
   readFileSync,
@@ -190,26 +191,31 @@ const projection = {
   sourceTree: tree,
   prebundledDn: Buffer.from("fixture"),
 };
-test("projection binds source metadata only after the historical v1.4.0 boundary", async () => {
-  using archive = historicalSource();
-  const root = archive.dir;
-  for (const minor of [0, 1, 2, 4, 5])
-    for (const patch of [0, 1]) {
-      const version = `1.${minor}.${patch}`;
-      const legacy = minor < 4 || (minor === 4 && patch === 0);
-      const one = await buildKit(root, { ...projection, version });
-      const two = await buildKit(root, {
-        ...projection,
-        version,
-        sourceCommit: base,
-      });
-      expect(one.buildHash === two.buildHash, version).toBe(legacy);
-      const manifest = JSON.parse(
-        new TextDecoder().decode(one.files.get("release.json")!.bytes),
-      );
-      expect(manifest.projectionVersion ?? 1, version).toBe(legacy ? 1 : 2);
-    }
-});
+function copySourceTree() {
+  const dir = mkdtempSync(join(tmpdir(), "dn-source-copy-"));
+  copyFileSync(join(root, "package.json"), join(dir, "package.json"));
+  for (const file of [
+    "kit",
+    "src",
+    "spec/generated",
+    "spec.lock.json",
+    "standard",
+    "vendor",
+    "delivery",
+    "LICENSE",
+    "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+  ]) {
+    cpSync(join(root, file), join(dir, file), { recursive: true });
+  }
+  symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
+  return {
+    dir,
+    [Symbol.dispose]: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
 
 test("the first release preserves modern metadata, host policy and complete document coverage", async () => {
   const opts = { ...projection, version: "0.1.0" };
@@ -240,9 +246,8 @@ test("the first release preserves modern metadata, host policy and complete docu
       release.buildHash,
     );
   }
-  using copy = historicalSource();
+  using copy = copySourceTree();
   const pkg = join(copy.dir, "package.json");
-  writeFileSync(pkg, readFileSync(join(root, "package.json")));
   const build = () => buildKit(copy.dir, opts);
   expect((await build()).buildHash).toBe(release.buildHash);
   for (const file of [

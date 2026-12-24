@@ -99,7 +99,7 @@ test("release properties: rejection remains recoverable with either local tag mi
 }, 90000);
 
 test("release properties: versioned projections verify across checkout upgrades and local mode remains local", async () => {
-  const f = await fixture(undefined, "historical"),
+  const f = await fixture(),
     caller = await fixture();
   const other = caller.snapshot();
   const remotes = () => [f.refs(f.s), f.refs(f.k)];
@@ -107,14 +107,13 @@ test("release properties: versioned projections verify across checkout upgrades 
   const dn = join(f.kit, "skills/devnorm/bin/dn");
   const manifest = () =>
     JSON.parse(readFileSync(join(f.kit, "release.json"), "utf8"));
-  for (const old of ["1.0.0", "1.4.0", "1.4.1"]) {
+  for (const old of ["0.1.0", "0.2.0"]) {
     const outDir = join(f.root, old);
     const oldTag = "v" + old;
     const compiled = await buildKit(f.source, {
       version: old,
       sourceCommit: f.mid,
       sourceTree: f.tree,
-      projectionFormat: old === "1.4.1" ? "v2" : "v1",
       outDir,
       dirty: false,
     });

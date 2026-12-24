@@ -1,5 +1,5 @@
-import { useHistoricalPackage } from "./kit-contract.ts";
-import { afterEach } from "bun:test";
+import { afterAll, afterEach } from "bun:test";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -23,25 +23,45 @@ import { gitOrThrow } from "../src/shared/git.ts";
 import { fixtureJson, fixtureRuntime } from "./fixture-process.ts";
 
 const roots: string[] = [];
+let baseTemplate:
+  | {
+      root: string;
+      guardBase: string;
+      mid: string;
+      sourceCommit: string;
+      tree: string;
+    }
+  | undefined;
+
 afterEach(() => {
   for (const root of roots.splice(0))
     rmSync(root, { recursive: true, force: true });
 });
 
+afterAll(() => {
+  if (baseTemplate) {
+    rmSync(baseTemplate.root, { recursive: true, force: true });
+    baseTemplate = undefined;
+  }
+});
+
 export const version = "8.1.0";
 export const tag = "v" + version;
 export const gitBin = Bun.which("git")!;
-export async function fixture(
-  reviewTasks?: string[],
-  mode?: "historical" | "missing" | "removed",
-) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "dn-intent-")));
-  roots.push(root);
-  const source = join(root, "源 '仓");
-  const kit = join(root, "编译 仓");
-  const s = join(root, "s.git");
-  const k = join(root, "k.git");
-  const env = {
+
+function cloneDir(src: string, dst: string) {
+  if (
+    process.platform === "darwin" &&
+    spawnSync("cp", ["-cR", src, dst]).status === 0
+  ) {
+    return;
+  }
+  if (existsSync(dst)) rmSync(dst, { recursive: true, force: true });
+  cpSync(src, dst, { recursive: true, verbatimSymlinks: true });
+}
+
+function makeEnv(root: string) {
+  return {
     ...fixtureRuntime,
     PATH: process.env.PATH,
     HOME: root,
@@ -56,9 +76,20 @@ export async function fixture(
     GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z",
     GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z",
   };
-  function git(cwd: string, ...args: string[]) {
-    return gitOrThrow(args, { cwd, env }).trim();
-  }
+}
+
+async function buildBaseLayout(
+  root: string,
+  env: Record<string, string | undefined>,
+  reviewTasks?: string[],
+  mode?: "missing" | "removed",
+) {
+  const source = join(root, "源 '仓");
+  const kit = join(root, "编译 仓");
+  const s = join(root, "s.git");
+  const k = join(root, "k.git");
+  const git = (cwd: string, ...args: string[]) =>
+    gitOrThrow(args, { cwd, env }).trim();
   for (const [dir, remote, name] of [
     [source, s, "upstream"],
     [kit, k, "delivery"],
@@ -95,7 +126,6 @@ export async function fixture(
     join(source, "node_modules"),
     "dir",
   );
-  if (mode === "historical") useHistoricalPackage(source);
   if (mode === "missing" || mode === "removed") {
     mkdirSync(join(source, ".devnorm"));
     writeFileSync(
@@ -162,6 +192,55 @@ export async function fixture(
       })),
     }),
   );
+  return { guardBase, mid, sourceCommit, tree };
+}
+
+export async function fixture(
+  reviewTasks?: string[],
+  mode?: "missing" | "removed",
+) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "dn-intent-")));
+  roots.push(root);
+  const source = join(root, "源 '仓");
+  const kit = join(root, "编译 仓");
+  const s = join(root, "s.git");
+  const k = join(root, "k.git");
+  const env = makeEnv(root);
+  function git(cwd: string, ...args: string[]) {
+    return gitOrThrow(args, { cwd, env }).trim();
+  }
+
+  let meta: {
+    guardBase: string;
+    mid: string;
+    sourceCommit: string;
+    tree: string;
+  };
+  if (reviewTasks === undefined && mode === undefined) {
+    if (!baseTemplate) {
+      const tplRoot = realpathSync(
+        mkdtempSync(join(tmpdir(), "dn-intent-tpl-")),
+      );
+      const tplMeta = await buildBaseLayout(tplRoot, makeEnv(tplRoot));
+      baseTemplate = { root: tplRoot, ...tplMeta };
+    }
+    cloneDir(join(baseTemplate.root, "源 '仓"), source);
+    cloneDir(join(baseTemplate.root, "编译 仓"), kit);
+    cloneDir(join(baseTemplate.root, "s.git"), s);
+    cloneDir(join(baseTemplate.root, "k.git"), k);
+    git(source, "remote", "set-url", "upstream", s);
+    git(kit, "remote", "set-url", "delivery", k);
+    meta = {
+      guardBase: baseTemplate.guardBase,
+      mid: baseTemplate.mid,
+      sourceCommit: baseTemplate.sourceCommit,
+      tree: baseTemplate.tree,
+    };
+  } else {
+    meta = await buildBaseLayout(root, env, reviewTasks, mode);
+  }
+  const { guardBase, mid, sourceCommit, tree } = meta;
+
   const args = [
     "bun",
     "run",
@@ -183,10 +262,19 @@ export async function fixture(
     ok: boolean,
     extra: Record<string, string> = {},
   ) => {
-    const r = Bun.spawnSync(
-      typeof input === "string" ? ["/bin/sh", "-c", input] : input,
-      { cwd: source, env: { ...env, ...extra } },
-    );
+    const argv =
+      typeof input === "string"
+        ? ["/bin/sh", "-c", input]
+        : input[0] === "bun" && input[1] === "run" && input[2] === "release"
+          ? [
+              process.execPath,
+              "--no-install",
+              "scripts/kit/cli.ts",
+              "release",
+              ...input.slice(3),
+            ]
+          : input;
+    const r = Bun.spawnSync(argv, { cwd: source, env: { ...env, ...extra } });
     return fixtureJson("release fixture", r, ok);
   };
   function failedPush(

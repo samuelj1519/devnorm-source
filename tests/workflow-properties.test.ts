@@ -32,7 +32,6 @@ import { evaluateRoute, evaluateRouteStrict } from "../src/dn/route.ts";
 import { runGitTestGuard } from "../src/guard/test-guard.ts";
 import { gitOrThrow } from "../src/shared/git.ts";
 import { sha256Bytes } from "../src/shared/hash.ts";
-import cursor from "../kit/hooks/cursor-hooks.json";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -838,7 +837,7 @@ test("health and closure distinguish missing checks, disabled hooks, stale input
     headMatches: false,
     deliveryVerdict: "fail",
   });
-  const [bin, ...args] = cursor.hooks.onStop.split(" ");
+  const [bin, ...args] = ["dn", "hook", "stop"];
   expect(bin).toBe("dn");
   for (const payload of ["", "{}", '{"exit":1}']) {
     const reminder = cli(args, payload);
@@ -1025,49 +1024,6 @@ test("affected checks include the origin of moved code and never target vanished
   }
 });
 
-test("mixed edits keep the pilot and trace regressions in affected checks", () => {
-  const { ctx, put, save } = repo();
-  mkdirSync(join(ctx.cwd, "scripts/eval"), { recursive: true });
-  mkdirSync(join(ctx.cwd, "tests"));
-  put("scripts/eval/trace.ts", "before");
-  put("tests/other.test.ts", "before");
-  save("before");
-  put("scripts/eval/trace.ts", "after");
-  put("tests/other.test.ts", "after");
-  const tests = selectAffectedTests(ctx.cwd, "HEAD");
-  expect(tests).toContain("./tests/context-pilot.test.ts");
-  expect(tests).toContain("./tests/eval-trace.test.ts");
-  expect(tests).toContain("./tests/eval-sandbox.test.ts");
-  expect(tests).toContain("./tests/other.test.ts");
-});
-
-test("first-implementation checks follow their own inputs in single and mixed edits", () => {
-  const { ctx, put, save } = repo();
-  for (const name of [
-    "scripts/eval",
-    "evals/first/replay",
-    "evals/first/usage",
-  ])
-    mkdirSync(join(ctx.cwd, name), { recursive: true });
-  const scorer = "scripts/eval/first.ts";
-  const replay = "evals/first/replay/desk.ts";
-  const exporter = "evals/first/usage/export.ts";
-  for (const path of [scorer, replay, exporter]) put(path, "before");
-  save("before");
-  put(scorer, "after");
-  expect(selectAffectedTests(ctx.cwd, "HEAD")).toContain(
-    "./tests/eval-first.test.ts",
-  );
-  for (const path of [replay, exporter]) {
-    put(path, "after");
-    const selected = selectAffectedTests(ctx.cwd, "HEAD");
-    expect(selected).toContain("./tests/eval-first.test.ts");
-    expect(selected).toContain("./tests/first-replay.test.ts");
-    expect(selected).toContain("./tests/observed-usage.test.ts");
-    put(path, "before");
-  }
-});
-
 test("an entry-only edit selects the compiled Kit task continuity regression", () => {
   const { ctx, put, save } = repo();
   mkdirSync(join(ctx.cwd, "kit/router"), { recursive: true });
@@ -1075,7 +1031,7 @@ test("an entry-only edit selects the compiled Kit task continuity regression", (
   save("registered");
   put("kit/router/SKILL.md", "Register");
   expect(selectAffectedTests(ctx.cwd, "HEAD")).toContain(
-    "./tests/reliability-r5.test.ts",
+    "./tests/kit-build-release.test.ts",
   );
 });
 
@@ -1216,10 +1172,10 @@ test("commit distinguishes missing, unstarted, interrupted and failed checks", (
 
 test("mixed edits keep reduced tree and Kit checks without narrowing the full fallback", () => {
   const { ctx, put, save } = repo();
-  const scorer = "scripts/eval/first.ts";
+  const evalCli = "scripts/eval/cli.ts";
   const tree = "./tests/delivery-properties.test.ts";
   const kit = "./tests/kit-build-release.test.ts";
-  const usage = "./tests/observed-usage.test.ts";
+  const evalKit = "./tests/eval-kit.test.ts";
   const other = "./tests/other.test.ts";
   const cases = [
     ["CHANGELOG.md", "all", tree, kit],
@@ -1247,27 +1203,27 @@ test("mixed edits keep reduced tree and Kit checks without narrowing the full fa
       "all",
       kit,
       "./tests/kit-capabilities.test.ts",
-      "./tests/reliability-r3.test.ts",
-      "./tests/reliability-r4.test.ts",
       "./tests/release-properties.test.ts",
       "./tests/release-intent.test.ts",
+      "./tests/release-intent-atomic.test.ts",
+      "./tests/release-intent-recovery.test.ts",
+      "./tests/release-intent-properties.test.ts",
       "./tests/delivery-properties.test.ts",
       "./tests/spec.test.ts",
-      "./tests/eval-kit.test.ts",
+      evalKit,
     ],
     ["standard/README.md", "affected", tree],
     ["kit/templates/README.md.tmpl", "affected", tree, kit],
     ["kit/cards/design.md", "affected", tree, kit],
-    ["src/dn/cli.ts", "affected", usage, kit],
-    ["src/dn/route.ts", "affected", usage, kit],
-    ["src/dn/plan.ts", "affected", usage, kit],
+    ["src/dn/cli.ts", "affected", kit],
+    ["src/dn/route.ts", "affected", kit],
+    ["src/dn/plan.ts", "affected", kit],
     ["src/dn/tasks.ts", "affected", tree, "./tests/task-delivery.test.ts"],
-    ["evals/first/usage/observed-usage.ts", "affected", usage],
   ] as const;
   const all = [
     ...new Set([other, ...cases.flatMap(([, , ...checks]) => checks)]),
   ].sort();
-  for (const file of [scorer, ...all, ...cases.map(([name]) => name)]) {
+  for (const file of [evalCli, ...all, ...cases.map(([name]) => name)]) {
     mkdirSync(join(ctx.cwd, file, ".."), { recursive: true });
     put(file, "before");
   }
@@ -1280,12 +1236,12 @@ test("mixed edits keep reduced tree and Kit checks without narrowing the full fa
       for (const check of required) expect(selected, file).toContain(check);
       expect(selected, file).not.toContain(other);
     }
-    put(scorer, "after");
+    put(evalCli, "after");
     const mixed = selectAffectedTests(ctx.cwd, "HEAD");
-    expect(mixed, file).toContain("./tests/eval-first.test.ts");
+    expect(mixed, file).toContain(evalKit);
     for (const check of required) expect(mixed, file).toContain(check);
     expect(mixed, file).not.toContain(other);
-    put(scorer, "before");
+    put(evalCli, "before");
     put(file, "before");
   }
 });

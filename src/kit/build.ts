@@ -279,8 +279,6 @@ function renderTemplate(
   return out;
 }
 
-export type ProjectionFormat = "v1" | "v2";
-
 interface ParsedSemver {
   major: number;
   minor: number;
@@ -308,48 +306,6 @@ export function parseSemver(raw: string): ParsedSemver {
   };
 }
 
-export function compareSemver(aRaw: string, bRaw: string): number {
-  const a = parseSemver(aRaw);
-  const b = parseSemver(bRaw);
-  if (a.major !== b.major) return a.major < b.major ? -1 : 1;
-  if (a.minor !== b.minor) return a.minor < b.minor ? -1 : 1;
-  if (a.patch !== b.patch) return a.patch < b.patch ? -1 : 1;
-  if (a.prerelease.length === 0 && b.prerelease.length === 0) return 0;
-  if (a.prerelease.length === 0) return 1;
-  if (b.prerelease.length === 0) return -1;
-  const len = Math.max(a.prerelease.length, b.prerelease.length);
-  for (let i = 0; i < len; i++) {
-    const ai = a.prerelease[i];
-    const bi = b.prerelease[i];
-    if (ai === undefined) return -1;
-    if (bi === undefined) return 1;
-    if (ai === bi) continue;
-    const aNum = /^\d+$/.test(ai);
-    const bNum = /^\d+$/.test(bi);
-    if (aNum && bNum) {
-      const an = Number(ai);
-      const bn = Number(bi);
-      if (an !== bn) return an < bn ? -1 : 1;
-    } else if (aNum) {
-      return -1;
-    } else if (bNum) {
-      return 1;
-    } else {
-      return ai < bi ? -1 : 1;
-    }
-  }
-  return 0;
-}
-
-/**
- * Unmarked archives used source SemVer to choose their projection.
- * Historical releases up to v1.4.0 use v1 hash/manifest layout for exact <1s tree recomputation;
- * all releases after v1.4.0 (v1.4.1+) use v2 with full template/metadata buildHash coverage.
- */
-export function resolveProjectionFormat(version: string): ProjectionFormat {
-  return compareSemver(version, "1.4.0") <= 0 ? "v1" : "v2";
-}
-
 /**
  * Pure in-memory deterministic compiler: `buildKit(rootDir, opts) -> Map<path, {bytes, mode}> + buildHash`.
  * Zero temp workspace copies, zero `node_modules` byte hashing, OS/symlink invariant.
@@ -363,7 +319,6 @@ export async function buildKit(
     sourceTree?: string | undefined;
     prebundledDn?: Uint8Array | undefined;
     outDir?: string | undefined;
-    projectionFormat?: ProjectionFormat | undefined;
     purpose?: "preview" | "release";
   } = {},
 ): Promise<KitBuildResult> {
@@ -376,16 +331,10 @@ export async function buildKit(
   };
   if (pkg.devnormProjection !== undefined && pkg.devnormProjection !== 2)
     throw new Error("Unsupported devnormProjection in package.json");
-  const current = pkg.devnormProjection === 2;
   const rawVersion = opts.version ?? pkg.version;
   const version = rawVersion.startsWith("v") ? rawVersion.slice(1) : rawVersion;
   parseSemver(version);
   const buildKind = opts.purpose ?? "release";
-  const projectionFormat =
-    buildKind === "preview"
-      ? "v2"
-      : (opts.projectionFormat ??
-        (current ? "v2" : resolveProjectionFormat(version)));
   const tag = buildKind === "preview" ? null : `v${version}`;
 
   const hasGit = resolveGitRepoRoot(rootDir) !== null;
@@ -444,12 +393,10 @@ export async function buildKit(
     );
   }
 
-  // Historical archives supply their own CLI and templates. Never inject current source metadata into v1.
   const contractPath = path.join(rootDir, "src/dn/capabilities.json");
-  const source =
-    projectionFormat === "v2" && existsSync(contractPath)
-      ? { buildKind, sourceCommit, sourceTree, dirty }
-      : undefined;
+  const source = existsSync(contractPath)
+    ? { buildKind, sourceCommit, sourceTree, dirty }
+    : undefined;
   const dnBytes =
     opts.prebundledDn ?? (await bundleDnCli(rootDir, version, source));
   const dnBinarySha256 = sha256Bytes(dnBytes);
@@ -522,17 +469,6 @@ export async function buildKit(
     readFileSync(path.join(rootDir, "kit/hooks/claude-settings.json")),
     "0644",
   );
-  if (
-    !source ||
-    (!current &&
-      buildKind === "release" &&
-      compareSemver(version, "1.4.1") <= 0)
-  ) {
-    put(
-      "hooks/cursor-hooks.json",
-      readFileSync(path.join(rootDir, "kit/hooks/cursor-hooks.json")),
-    );
-  }
   if (source) {
     const cursor = {
       version: 1,
@@ -620,86 +556,51 @@ export async function buildKit(
     dnSizeKb: String(Math.round(dnBytes.byteLength / 1024)),
   };
 
-  let payloadHash: string;
-  let buildHash: string;
-  if (projectionFormat === "v1") {
-    // Legacy v1.0.0–v1.4.0 projection: hash core payload BEFORE README.md / CONTRIBUTING.md / release.json
-    payloadHash = hashFileMap(files).buildHash;
-    buildHash = dirty ? `${payloadHash}-dirty` : payloadHash;
-    const tmplVars = {
-      ...baseTmplVars,
-      buildHash,
-    };
-    put("README.md", toBytes(renderTemplate(readmeTmpl, tmplVars)), "0644");
-    put(
-      "CONTRIBUTING.md",
-      toBytes(renderTemplate(contributingTmpl, tmplVars)),
-      "0644",
-    );
-  } else {
-    // v2 projection: include CONTRIBUTING.md, README template, and release metadata in buildHash
-    put(
-      "CONTRIBUTING.md",
-      toBytes(renderTemplate(contributingTmpl, baseTmplVars)),
-      "0644",
-    );
-    const coreFilesHash = hashFileMap(files).buildHash;
-    payloadHash = sha256Bytes(
-      JSON.stringify({
-        coreFilesHash,
-        readmeTmplSha256: sha256Bytes(readmeTmpl),
-        version,
-        tag,
-        sourceCommit,
-        sourceTree,
-        specLockHash,
-        kernelTreeHash: lock.kernelTreeHash,
-        protocolsTreeHash: lock.protocolsTreeHash,
-        dnBinarySha256,
-      }),
-    );
-    buildHash = dirty ? `${payloadHash}-dirty` : payloadHash;
-    const tmplVars = {
-      ...baseTmplVars,
-      buildHash,
-    };
-    put("README.md", toBytes(renderTemplate(readmeTmpl, tmplVars)), "0644");
-  }
+  // v2 projection: include CONTRIBUTING.md, README template, and release metadata in buildHash
+  put(
+    "CONTRIBUTING.md",
+    toBytes(renderTemplate(contributingTmpl, baseTmplVars)),
+    "0644",
+  );
+  const coreFilesHash = hashFileMap(files).buildHash;
+  const payloadHash = sha256Bytes(
+    JSON.stringify({
+      coreFilesHash,
+      readmeTmplSha256: sha256Bytes(readmeTmpl),
+      version,
+      tag,
+      sourceCommit,
+      sourceTree,
+      specLockHash,
+      kernelTreeHash: lock.kernelTreeHash,
+      protocolsTreeHash: lock.protocolsTreeHash,
+      dnBinarySha256,
+    }),
+  );
+  const buildHash = dirty ? `${payloadHash}-dirty` : payloadHash;
+  const tmplVars = {
+    ...baseTmplVars,
+    buildHash,
+  };
+  put("README.md", toBytes(renderTemplate(readmeTmpl, tmplVars)), "0644");
 
-  const releaseMeta =
-    projectionFormat === "v1"
-      ? {
-          schemaVersion: 2,
-          version,
-          tag,
-          dirty,
-          sourceCommit,
-          sourceTree,
-          buildHash,
-          specLockHash,
-          kernelTreeHash: lock.kernelTreeHash,
-          protocolsTreeHash: lock.protocolsTreeHash,
-          verifiedTheorems: ir.verifiedTheorems.length,
-          rules: ir.rules.map((r) => ({ id: r.id, version: r.version })),
-          dnBinarySha256,
-        }
-      : {
-          schemaVersion: 2,
-          projectionVersion: 2,
-          ...(source && { buildKind }),
-          version,
-          tag,
-          dirty,
-          sourceCommit,
-          sourceTree,
-          buildHash,
-          specLockHash,
-          kernelTreeHash: lock.kernelTreeHash,
-          protocolsTreeHash: lock.protocolsTreeHash,
-          verifiedTheorems: ir.verifiedTheorems.length,
-          rules: ir.rules.map((r) => ({ id: r.id, version: r.version })),
-          dnBinarySha256,
-        };
+  const releaseMeta = {
+    schemaVersion: 2,
+    projectionVersion: 2,
+    ...(source && { buildKind }),
+    version,
+    tag,
+    dirty,
+    sourceCommit,
+    sourceTree,
+    buildHash,
+    specLockHash,
+    kernelTreeHash: lock.kernelTreeHash,
+    protocolsTreeHash: lock.protocolsTreeHash,
+    verifiedTheorems: ir.verifiedTheorems.length,
+    rules: ir.rules.map((r) => ({ id: r.id, version: r.version })),
+    dnBinarySha256,
+  };
   put(
     "release.json",
     toBytes(JSON.stringify(releaseMeta, null, 2) + "\n"),

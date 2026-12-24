@@ -4,10 +4,14 @@ import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -827,4 +831,248 @@ describe("Sub-second in-memory build, licenses, and two-repo release / verify-ki
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  test("buildKit outDir refuses unmanaged non-empty dirs and Git repos, while allowing managed preview overwrites", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "devnorm-outdir-"));
+    try {
+      const unmanaged = path.join(tmp, "unmanaged");
+      mkdirSync(unmanaged, { recursive: true });
+      writeFileSync(path.join(unmanaged, "important.txt"), "keep me");
+      await expect(
+        buildKit(rootDir, {
+          version: "6.0.0",
+          dirty: true,
+          sourceCommit: "a".repeat(40),
+          sourceTree: "b".repeat(40),
+          outDir: unmanaged,
+        }),
+      ).rejects.toThrow("unmanaged");
+      expect(readFileSync(path.join(unmanaged, "important.txt"), "utf8")).toBe(
+        "keep me",
+      );
+
+      // Fresh preview succeeds, and re-running into the same managed preview dir succeeds
+      const managed = path.join(tmp, "managed-preview");
+      await buildKit(rootDir, {
+        version: "6.0.0",
+        dirty: true,
+        sourceCommit: "a".repeat(40),
+        sourceTree: "b".repeat(40),
+        outDir: managed,
+      });
+      expect(existsSync(path.join(managed, "release.json"))).toBe(true);
+      await buildKit(rootDir, {
+        version: "6.0.1",
+        dirty: true,
+        sourceCommit: "a".repeat(40),
+        sourceTree: "b".repeat(40),
+        outDir: managed,
+      });
+
+      // Adding .git inside managed dir (like ../devnorm!) MUST block overwrite!
+      mkdirSync(path.join(managed, ".git"), { recursive: true });
+      await expect(
+        buildKit(rootDir, {
+          version: "6.0.2",
+          dirty: true,
+          sourceCommit: "a".repeat(40),
+          sourceTree: "b".repeat(40),
+          outDir: managed,
+        }),
+      ).rejects.toThrow("Git repository");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test("root dependency links leave the release tree clean without hiding neighboring edits", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "dn-linked-deps-"));
+    try {
+      const cwd = path.join(dir, "source");
+      mkdirSync(cwd, { recursive: true });
+      gitOrThrow(["init", "-b", "main", cwd]);
+      gitOrThrow(["config", "user.email", "dev@test.local"], { cwd });
+      gitOrThrow(["config", "user.name", "Dev"], { cwd });
+      const repo = (...args: string[]) => gitOrThrow(args, { cwd }).trim();
+      repo("config", "core.excludesFile", "/dev/null");
+      cpSync(path.join(rootDir, ".gitignore"), path.join(cwd, ".gitignore"));
+      repo("add", ".gitignore");
+      repo("commit", "-qm", "ignore project dependencies");
+      symlinkSync(
+        path.join(rootDir, "node_modules"),
+        path.join(cwd, "node_modules"),
+        "dir",
+      );
+      expect(repo("status", "--porcelain")).toBe("");
+      writeFileSync(path.join(cwd, "pending.ts"), "export {};");
+      expect(repo("status", "--porcelain")).toBe("?? pending.ts");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("release guards every actual main delta even when the pinned base and candidate trees match", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "dn-moving-main-"));
+    try {
+      const cwd = path.join(dir, "source"),
+        remote = path.join(dir, "remote.git");
+      mkdirSync(cwd, { recursive: true });
+      gitOrThrow(["init", "-b", "main", cwd]);
+      gitOrThrow(["config", "user.email", "dev@test.local"], { cwd });
+      gitOrThrow(["config", "user.name", "Dev"], { cwd });
+      for (const rel of [
+        "package.json",
+        "bun.lock",
+        ".bun-version",
+        ".gitignore",
+        "tsconfig.json",
+        "LICENSE",
+        "CODE_OF_CONDUCT.md",
+        "SUPPORT.md",
+        "SECURITY.md",
+        "CHANGELOG.md",
+        "README.md",
+        "EXAMPLES.md",
+        "CONTRIBUTING.md",
+        "AGENTS.md",
+        "spec.lock.json",
+        "spec/generated",
+        "spec/DevNormSpec",
+        "spec/protocols",
+        "standard",
+        "kit",
+        "templates",
+        "delivery",
+        "vendor",
+        "evals",
+        "src",
+        "scripts",
+      ]) {
+        const src = path.join(rootDir, rel);
+        if (existsSync(src)) {
+          cpSync(src, path.join(cwd, rel), { recursive: true });
+        }
+      }
+      mkdirSync(path.join(cwd, "tests"), { recursive: true });
+      writeFileSync(
+        path.join(cwd, "tests", "smoke.test.ts"),
+        'import { expect, test } from "bun:test";\ntest("smoke", () => {\n  expect(1 + 1).toBe(2);\n});\n',
+      );
+      gitOrThrow(["add", "."], { cwd });
+      gitOrThrow(["commit", "-m", "v1 baseline"], { cwd });
+      const dstNm = path.join(cwd, "node_modules");
+      const srcNm = path.join(rootDir, "node_modules");
+      if (!(
+        process.platform === "darwin" &&
+        spawnSync("cp", ["-cR", srcNm, dstNm]).status === 0
+      )) {
+        if (existsSync(dstNm)) rmSync(dstNm, { recursive: true, force: true });
+        symlinkSync(srcNm, dstNm);
+      }
+      const repo = (...args: string[]) => gitOrThrow(args, { cwd }).trim();
+      repo("init", "--bare", "-b", "main", remote);
+      repo("remote", "add", "origin", remote);
+      repo("config", "protocol.allow", "never");
+      repo("config", "protocol.file.allow", "always");
+      const guardBase = getHeadCommit(cwd);
+      const paths = ["tests/first.test.ts", "tests/中文.test.ts"];
+      const history = paths.map((file, i) => {
+        writeFileSync(
+          path.join(cwd, file),
+          `import {expect,test} from "bun:test";test("case${i}",()=>expect(${i}).toBe(${i}));\n`,
+        );
+        repo("add", file);
+        repo("commit", "-m", "protect " + file);
+        return getHeadCommit(cwd);
+      });
+      repo("rm", ...paths);
+      repo("commit", "-m", "remove remote tests");
+      const version = "8.2.0";
+      const commit = getHeadCommit(cwd);
+      const tree = getHeadTree(cwd);
+      const tc = computeToolchainLockHash(cwd);
+      const built = await buildKit(cwd, {
+        version,
+        dirty: false,
+        sourceCommit: commit,
+        sourceTree: tree,
+      });
+      const key = computeBoundVerifyKey({
+        sourceCommit: commit,
+        tree,
+        version,
+        toolchainLockHash: tc,
+        modeSuffix: `full:${guardBase}`,
+      });
+      mkdirSync(path.join(cwd, ".cache/verify"), { recursive: true });
+      writeFileSync(
+        path.join(cwd, ".cache/verify", `${key}.json`),
+        JSON.stringify({
+          schemaVersion: 2,
+          key,
+          sourceCommit: commit,
+          version,
+          tree,
+          toolchainLockHash: tc,
+          buildHash: built.buildHash,
+          ok: true,
+          cached: false,
+          cleanWorkingTree: true,
+          guardBase,
+          elapsedMs: 10,
+          steps: MANDATORY_FULL_VERIFY_STEPS.map((id) => ({
+            id,
+            ok: true,
+            exit: 0,
+            elapsedMs: 1,
+          })),
+          createdAt: new Date().toISOString(),
+        }),
+      );
+      expect(tree).toBe(repo("rev-parse", guardBase + "^{tree}"));
+      const opts = {
+        sourceDir: cwd,
+        version,
+        guardBase,
+        allowLocalVerify: true,
+      };
+      const refs = () => repo("ls-remote", remote);
+      repo("push", "origin", guardBase + ":refs/heads/main");
+      const plan = await releaseVersion({ ...opts, dryRun: true });
+      expect(plan.ok).toBe(true);
+      for (const [i, head] of history.entries()) {
+        repo("push", remote, head + ":refs/heads/main");
+        repo("fetch", "origin", "main");
+        const before = refs();
+        for (const dryRun of [true, false]) {
+          await expect(releaseVersion({ ...opts, dryRun })).rejects.toThrow(
+            "delete-or-rename:" + paths[i],
+          );
+          expect(refs()).toBe(before);
+          expect(repo("tag", "-l")).toBe("");
+        }
+      }
+      const ahead = repo(
+        "commit-tree",
+        tree,
+        "-p",
+        commit,
+        "-m",
+        "another writer",
+      );
+      repo("push", remote, ahead + ":refs/heads/main");
+      repo("fetch", "origin", "main");
+      expect(repo("rev-parse", "origin/main")).toBe(ahead);
+      const before = refs();
+      const blocked = await releaseVersion({
+        ...opts,
+        expectPlan: plan.planHash,
+      });
+      expect(blocked.sourceReadback?.detail).toBe("remote-main-diverged");
+      expect(refs()).toBe(before);
+      expect(repo("tag", "-l")).toBe("");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60000);
 });

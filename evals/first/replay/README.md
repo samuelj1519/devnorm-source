@@ -8,7 +8,7 @@ From the repository root, run the offline test.
 bun --no-install test ./tests/first-replay.test.ts
 ```
 
-Each [replay](replay.ts) creates a fresh in-memory service, inbox and desk. To try a project adapter, replace the [desk implementation](desk.ts) and keep the service and [expected outcomes](../../../tests/first-replay.test.ts) independent.
+Each [replay](replay.ts) creates a fresh in-memory service, inbox and desk. To try a project adapter, replace the [desk implementation](desk.ts) and keep the service and expected outcomes independent (the former `tests/first-replay.test.ts` suite was retired after commit `0d06833`).
 
 - If viewing progress first makes delivery work but direct resume makes no request, check whether the client requires a view before acting.
 - If one order reaches the inbox but two attempts reached the service before filtering, check whether replay looked up delivery by the original ID.

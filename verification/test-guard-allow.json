@@ -78,6 +78,253 @@
         "path": "verification/reviews/remove-test-sharder.md",
         "sha256": "cce92c93bf1d84e2095fc97b7803956e86b5a2ceca48b2ec1b2e63d47564027e"
       }
+    },
+    {
+      "file": "tests/context-pilot.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "c520e4018f60cbe915fffa3608694fae7d9539c3a5252468656a5d776db25878",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/eval-cost.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "af9e1a6f64b9f7033f1af004857f7659367a46fd040500732a35d5fd9e77156e",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/eval-decisions.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "68c219181d12b98e20ed7d74592217bcecb0c1df95f57c36ca23f0c690b8dcdc",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/eval-first.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "e6b9bcb6fd5bb84359cc05ac9786ccdc237a1d6c0c9c5b024108021dda8beb4c",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/eval-sandbox.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "8843975011589a27cacc4a51af0f1c17dbab2679234a413ef5670a215e4e078d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/eval-trace.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "ed4cdae00a17dabd84764650de0fc598eea302825e1ced33d655ae74f4eae45d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/first-replay.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "0ad163c85b92ac870dc1b5578c930b9d9861ac91a945f27a875ee5d6b2226534",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/kit-capabilities.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (assertion-decrease) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "c235e0c7162fa847c1da8d08e46f11446126fa1a6d654ee088622fd6b94d907d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/kit-capabilities.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "c235e0c7162fa847c1da8d08e46f11446126fa1a6d654ee088622fd6b94d907d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/observed-usage.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired obsolete offline research-script test suite.",
+      "diffSha256": "6c46ee377966d6d32918ac2ecbbf60fd9266ca99e6edae35aab320c6f1af9e1c",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/release-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (assertion-decrease) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "0041cfe491bfa345f57e6320695d64516fe36017c6edaac72b2606e882c03e69",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/release-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "0041cfe491bfa345f57e6320695d64516fe36017c6edaac72b2606e882c03e69",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/reliability-r2.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
+      "diffSha256": "ea2210e26049e8e16f1cbfc6c3851a48bbe5d76477383e2a0ede7a68afe8fbaf",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/reliability-r3.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
+      "diffSha256": "5d6989193054074617f202efc4e01f319e4e15e2f1bfc8d014e0affeab881716",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/reliability-r4.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
+      "diffSha256": "7cea930f7d7cdc6f2b232fd9f273e30dbaa5f132f1ffbc4c3089511c734780ad",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/reliability-r5.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
+      "diffSha256": "b8754f5f02d6ee6e61b111c0e6b80013b58b22b8f3f85637ac255ea920c5d689",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/reliability-v14x.test.ts",
+      "rule": "delete-or-rename",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Retired round-based grab-bag suite after migrating unique regressions to domain suites.",
+      "diffSha256": "43f37c6a8f91129dd7b7a77c48d1c52d3113884e06165e89b37106d9fc6ed48f",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "assertion-decrease",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (assertion-decrease) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "464c5747d5f2df5bbbf7dae98707b820c026276048d5d4fd22af82a4673b953d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
+    },
+    {
+      "file": "tests/workflow-properties.test.ts",
+      "rule": "source-and-assertion",
+      "status": "approved",
+      "approver": "samuelj1519",
+      "approvedAt": "2026-12-24T15:10:00+08:00",
+      "reason": "Approved cleanup (source-and-assertion) of legacy v1.4.x / cursor-hooks / research-test references.",
+      "diffSha256": "464c5747d5f2df5bbbf7dae98707b820c026276048d5d4fd22af82a4673b953d",
+      "reviewRef": {
+        "path": "verification/reviews/retire-legacy-and-redundant-tests.md",
+        "sha256": "323ed145ea0bdf19044891ed6099e3ca51c36f012b5f563deffc64ff49e036e6"
+      }
     }
   ]
 }

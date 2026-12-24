@@ -145,23 +145,6 @@ export function isValidBoundReleaseAttestation(
   );
 }
 
-/** Older callers use the unversioned key. The publisher requires the bound API. */
-export function isValidReleaseAttestation(
-  att: VerifyAttestation,
-  expectedTree: string,
-  expectedToolchainLockHash: string,
-  expectedGuardBase?: string | undefined,
-): boolean {
-  return completeRun(
-    att,
-    expectedTree,
-    expectedToolchainLockHash,
-    expectedGuardBase,
-    (mode) =>
-      sha256Bytes([expectedTree, expectedToolchainLockHash, mode].join(":")),
-  );
-}
-
 /**
  * Toolchain lock hash depends ONLY on `.bun-version`, `bun.lock`, and `spec.lock.json`
  * (NEVER `node_modules` bytes or unrelated verification scripts—fixes the v4.1.0 rebuildability bug).
@@ -277,14 +260,16 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
     if (f === "tests/release-intent-fixture.ts") {
       for (const t of RELEASE_INTENT_TESTS) tests.add(t);
     }
-    if (/^src\/dn\/(budget|cli|state)\.ts$/.test(f))
+    if (/^src\/dn\/(budget|cli(?:-core)?|state)\.ts$/.test(f))
       tests.add("./tests/budget-targets.test.ts");
     if (
-      /^src\/dn\/(cli|delivery|handoff|report|resume|state|review)\.ts$/.test(f)
+      /^src\/dn\/(cli(?:-core)?|delivery|handoff|report|resume|state|review)\.ts$/.test(
+        f,
+      )
     )
       for (const t of TASK_RESUME_TESTS) tests.add(t);
     if (
-      /^(src\/dn\/(cli\.ts|feedback\.ts|capabilities\.json)|src\/kit\/build\.ts|kit\/)/.test(
+      /^(src\/dn\/(cli(?:-core)?\.ts|feedback\.ts|capabilities\.json)|src\/kit\/build\.ts|kit\/)/.test(
         f,
       )
     ) {
@@ -296,23 +281,8 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       /^src\/dn\/(delivery|gates|plan)\.ts$/.test(f)
     )
       for (const t of RELEASE_INTENT_TESTS) tests.add(t);
-    if (/^src\/dn\/(cli|route|plan)\.ts$/.test(f)) {
-      tests.add("./tests/observed-usage.test.ts");
+    if (/^src\/dn\/(cli(?:-core)?|route|plan)\.ts$/.test(f)) {
       tests.add("./tests/kit-build-release.test.ts");
-    }
-    if (f === "src/dn/gates.ts") {
-      tests.add("./tests/reliability-r2.test.ts");
-      tests.add("./tests/reliability-r3.test.ts");
-      tests.add("./tests/reliability-r5.test.ts");
-      tests.add("./tests/reliability-v14x.test.ts");
-    }
-    if (f === "scripts/eval/first.ts") tests.add("./tests/eval-first.test.ts");
-    if (
-      f.startsWith("evals/first/usage/") ||
-      f.startsWith("evals/first/replay/")
-    ) {
-      tests.add("./tests/first-replay.test.ts");
-      tests.add("./tests/observed-usage.test.ts");
     }
     if (f.startsWith("src/dn/")) {
       tests.add("./tests/plan-set.test.ts");
@@ -333,22 +303,12 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       tests.add("./tests/kit-guidance.test.ts");
       tests.add("./tests/kit-build-release.test.ts");
       tests.add("./tests/release-properties.test.ts");
-      tests.add("./tests/reliability-r5.test.ts");
       if (f === "src/kit/verify.ts") {
-        tests.add("./tests/reliability-r4.test.ts");
         tests.add("./tests/workflow-properties.test.ts");
       }
       if (f.startsWith("src/kit/release") || f.startsWith("scripts/kit/"))
         for (const t of RELEASE_INTENT_TESTS) tests.add(t);
       tests.add("./tests/eval-kit.test.ts");
-    }
-    if (f.startsWith("scripts/eval/") || f === "evals/decisions.json")
-      tests.add("./tests/eval-decisions.test.ts");
-    if (f.startsWith("scripts/eval/")) {
-      tests.add("./tests/eval-cost.test.ts");
-      tests.add("./tests/context-pilot.test.ts");
-      tests.add("./tests/eval-trace.test.ts");
-      tests.add("./tests/eval-sandbox.test.ts");
     }
     if (
       f.startsWith("evals/") ||
@@ -398,8 +358,6 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
       tests.add("./tests/delivery-properties.test.ts");
     if (f === "tests/kit-contract.ts") {
       tests.add("./tests/kit-capabilities.test.ts");
-      tests.add("./tests/reliability-r3.test.ts");
-      tests.add("./tests/reliability-r4.test.ts");
       tests.add("./tests/release-properties.test.ts");
       for (const t of RELEASE_INTENT_TESTS) tests.add(t);
       tests.add("./tests/delivery-properties.test.ts");

@@ -1,4 +1,3 @@
-import { historicalSource } from "./kit-contract.ts";
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -230,11 +229,4 @@ test("host templates express invocation policy and stop without asserting runtim
     JSON.parse(text("hooks/claude-settings.json")).hooks.Stop[0].hooks[0],
   ).toEqual({ type: "command", command: "dn hook stop" });
   expect(text("README.md")).toContain("not_run");
-  using archive = historicalSource();
-  const legacy = await buildKit(archive.dir, { ...source, version: "1.4.0" });
-  expect(legacy.files.has("skills/devnorm/capabilities.json")).toBe(false);
-  expect(legacy.files.has("hooks/cursor/hooks.json")).toBe(false);
-  expect(legacy.files.has("skills/devnorm-adopt/agents/openai.yaml")).toBe(
-    false,
-  );
 });

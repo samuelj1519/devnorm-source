@@ -133,11 +133,16 @@ test("tree verification runs both ordinary and release tests and reports the fai
   mkdirSync(join(cwd, "tests"));
   const helper = "tests/kit-contract.ts";
   copyFileSync(join(root, helper), join(cwd, helper));
-  const consumer = "tests/reliability-r4.test.ts";
+  const consumer = "tests/kit-capabilities.test.ts";
   copyFileSync(join(root, consumer), join(cwd, consumer));
   const manifest = join(root, "package.json");
   const original = readFileSync(manifest, "utf8");
-  const archived = run("test", "./" + consumer, "-t", "P1-06, P2-10");
+  const archived = run(
+    "test",
+    "./" + consumer,
+    "-t",
+    "host templates express invocation policy",
+  );
   expect(readFileSync(manifest, "utf8")).toBe(original);
   expect(archived.status, archived.stderr).toBe(0);
   expect(archived.stderr).toContain("1 pass");
@@ -184,7 +189,7 @@ test("caller state survives the original cleanup regression", () => {
     writeFileSync(file, name);
     const r = run(
       "test",
-      join(import.meta.dir, "reliability-v14x.test.ts"),
+      join(import.meta.dir, "health-lifecycle.test.ts"),
       "-t",
       "state dir normalizes",
     );

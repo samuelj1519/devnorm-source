@@ -15,6 +15,7 @@ import { checkStandard } from "../src/spec/check-standard.ts";
 import { SpecIrSchema, SpecLockSchema } from "../src/spec/schema.ts";
 import {
   buildTlaInstallHint,
+  classifyTlcResult,
   resolveJavaBin,
   resolveTla2ToolsJar,
 } from "../src/spec/sync.ts";
@@ -309,5 +310,89 @@ describe("Lean 4 SSOT spec & checkStandard", () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  test("TLC result classifier rejects ConfigFileException/255, deadlocks, timeouts, and accepts real exit 12/13 violations", () => {
+    expect(
+      classifyTlcResult({
+        status: 255,
+        signal: null,
+        stdout: "Error: TLC threw an unexpected exception.",
+        stderr: "ConfigFileException: File not found",
+        mode: "mutation",
+        invariants: ["NoSendWithoutLock"],
+        properties: ["EventuallyTerminal"],
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      classifyTlcResult({
+        status: 0,
+        signal: null,
+        stdout: "Model checking completed. No error has been found.",
+        stderr: "",
+        mode: "mutation",
+        invariants: ["NoSendWithoutLock"],
+        properties: [],
+      }).kind,
+    ).toBe("unexpected_pass");
+
+    expect(
+      classifyTlcResult({
+        status: 11,
+        signal: null,
+        stdout: "Error: Deadlock reached.",
+        stderr: "",
+        mode: "mutation",
+        invariants: ["NoSendWithoutLock"],
+        properties: [],
+      }).ok,
+    ).toBe(false);
+
+    const invCaught = classifyTlcResult({
+      status: 12,
+      signal: null,
+      stdout: "Error: Invariant NoSendWithoutLock is violated.",
+      stderr: "",
+      mode: "mutation",
+      invariants: ["NoSendWithoutLock"],
+      properties: [],
+    });
+    expect(invCaught.ok).toBe(true);
+    expect(invCaught.violated).toBe("NoSendWithoutLock");
+
+    const undeclared = classifyTlcResult({
+      status: 12,
+      signal: null,
+      stdout: "Error: Invariant OtherInvariant is violated.",
+      stderr: "",
+      mode: "mutation",
+      invariants: ["NoSendWithoutLock"],
+      properties: [],
+    });
+    expect(undeclared.ok).toBe(false);
+
+    const livenessCaught = classifyTlcResult({
+      status: 13,
+      signal: null,
+      stdout: "Error: Temporal properties were violated.",
+      stderr: "",
+      mode: "mutation",
+      invariants: [],
+      properties: ["EventuallyTerminal"],
+    });
+    expect(livenessCaught.ok).toBe(true);
+    expect(livenessCaught.kind).toBe("property_violated");
+
+    const normalOk = classifyTlcResult({
+      status: 0,
+      signal: null,
+      stdout: "Model checking completed. No error has been found.",
+      stderr: "",
+      mode: "normal",
+      invariants: ["TypeOK"],
+      properties: [],
+    });
+    expect(normalOk.ok).toBe(true);
   });
 });

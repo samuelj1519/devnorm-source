@@ -2,8 +2,8 @@ import { afterAll, afterEach, expect } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runDnCli } from "../src/dn/cli-core.ts";
 import { gitOrThrow } from "../src/shared/git.ts";
-import { fixtureJson, fixtureRuntime } from "./fixture-process.ts";
 
 export const roots: string[] = [];
 let emptyRepo: string | undefined;
@@ -25,7 +25,6 @@ export function fixture() {
   const ledger = join(root, "state");
   const env = {
     ...process.env,
-    ...fixtureRuntime,
     HOME: root,
     DEVNORM_STATE_DIR: ledger,
     GIT_ALLOW_PROTOCOL: "file",
@@ -36,19 +35,25 @@ export function fixture() {
     writeFileSync(join(cwd, name), data);
   const git = (...args: string[]) => gitOrThrow(args, { cwd, env }).trim();
   function invoke(command: string, args: string[], success?: boolean) {
-    const p = Bun.spawnSync(
-      [
-        process.execPath,
-        "--no-install",
-        join(import.meta.dir, "../src/dn/cli.ts"),
-        ...command.split(" "),
-        ...args,
-      ],
-      { cwd, env },
-    );
+    const res = runDnCli([...command.split(" "), ...args], { cwd, env });
+    const ok = res.exitCode === 0;
+    if (success !== undefined && ok !== success) {
+      throw new Error(
+        `dn ${command} exit=${res.exitCode} stdout=${JSON.stringify(res.stdout.slice(-512))}`,
+      );
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let parsed: any;
+    try {
+      parsed = JSON.parse(res.stdout);
+    } catch {
+      throw new Error(
+        `dn ${command} invalid JSON exit=${res.exitCode} stdout=${JSON.stringify(res.stdout.slice(-512))}`,
+      );
+    }
     return {
-      ...fixtureJson("dn " + command, p, success),
-      exit: p.exitCode,
+      ...parsed,
+      exit: res.exitCode,
     };
   }
   // Setup must succeed. Test subjects can deliberately exercise a denial.

@@ -11,7 +11,7 @@ bun --no-install test ./tests/first-replay.test.ts &&
   bun --no-install evals/first/usage/export.ts
 ```
 
-The [exporter](export.ts) replays four single actions from the [existing tests](../../../tests/first-replay.test.ts) against `openDesk`. Each starts in the same state and records the order ID, action, observed final state and number of send attempts. The original suite covers multi-step interactions.
+The [exporter](export.ts) replays four single actions against `openDesk` (the former `tests/first-replay.test.ts` suite was retired after commit `0d06833`). Each starts in the same state and records the order ID, action, observed final state and number of send attempts. The original suite covered multi-step interactions.
 
 Before loading local code, the exporter compares both modules byte for byte with the same Git snapshot. Check the reported `oid` against `git rev-parse HEAD:evals/first/replay`.
 

@@ -1,3 +1,4 @@
+import { runDnCli } from "../src/dn/cli-core.ts";
 import { gateIntegrate } from "../src/dn/gates.ts";
 import { registerLedger } from "../src/dn/state.ts";
 import { Database } from "bun:sqlite";
@@ -52,17 +53,16 @@ function fixture() {
   config("true");
   const base = save("init");
   function cli(...args: string[]) {
-    const p = Bun.spawnSync([process.execPath, "--no-install", dn, ...args], {
+    const p = runDnCli(args, {
       cwd,
       env: {
-        ...process.env,
         DEVNORM_STATE_DIR: stateDir,
         GIT_ALLOW_PROTOCOL: "file",
       },
     });
-    const out = p.stdout.toString();
-    if (!out.trim()) throw new Error(p.stderr.toString());
-    return JSON.parse(out);
+    if (!p.stdout.trim())
+      throw new Error(`dn ${args.join(" ")} exited ${p.exitCode}`);
+    return JSON.parse(p.stdout);
   }
   const route = (task = "T1", ...args: string[]) =>
     cli(
