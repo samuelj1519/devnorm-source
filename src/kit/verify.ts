@@ -336,6 +336,13 @@ export function selectAffectedTests(rootDir: string, base: string): string[] {
     if (/^src\/(dn|kit|shared|spec)\//.test(f))
       tests.add("./tests/delivery-properties.test.ts");
     if (f.startsWith("src/permissions/")) tests.add("./tests/sentinel.test.ts");
+    if (
+      f === "src/maintainers/feedback-store.ts" ||
+      f === "scripts/maintainers/feedback.ts"
+    ) {
+      tests.add("./tests/feedback-store.test.ts");
+      tests.add("./tests/feedback.test.ts");
+    }
   }
   // Preserve the full-suite fallback before adding checks for shared inputs.
   if (!tests.size) return listAllTestFiles(rootDir);

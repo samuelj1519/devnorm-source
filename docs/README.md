@@ -21,6 +21,6 @@ DevNorm pairs an engineering standard with agent skills and a command-line tool.
 
 ## Contribute or maintain
 
-[Set up a branch](../CONTRIBUTING.md#local-setup) and [run checks](../CONTRIBUTING.md#checks). Use the [distribution map](../kit/README.md#edit-the-right-file) to find a user-facing file. The [release guide](maintainers/releasing.md) covers paired tags, verification and interrupted pushes.
+[Set up a branch](../CONTRIBUTING.md#local-setup) and [run checks](../CONTRIBUTING.md#checks). Use the [distribution map](../kit/README.md#edit-the-right-file) to find a user-facing file. The [release guide](maintainers/releasing.md) covers paired tags, verification and interrupted pushes. Use [local feedback triage](maintainers/feedback.md) to collect and review observations across local projects outside Git repositories.
 
 [Get support](../SUPPORT.md) · [Report a security concern](../SECURITY.md) · [Source home](../README.md)
