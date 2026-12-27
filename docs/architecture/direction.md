@@ -1,8 +1,21 @@
 # Design principles
 
-DevNorm helps coding agents complete a task within the authority and risk the user accepts. Judge a change by what the user can do afterwards, how often the first implementation works, and how quickly a mistake becomes visible. Where those outcomes are equal, reduce waiting, intervention and maintenance.
+DevNorm helps agents and people do dependable work within the user's authority. Software engineering is the first fully supported field. The [standard](../../standard/README.md) separates shared principles, optional methods and engineering requirements.
 
-The [development standard](../../standard/README.md) defines the current requirements. This document explains how to decide whether they still serve their purpose.
+## Maintaining DevNorm
+
+Use these principles when deciding what belongs in the standard. They guide design without creating a checklist for every task.
+
+- **Start with the goal.** Keep a rule when it improves the result, a necessary protection, continuity or the ability to verify work.
+- **Leave room for judgment.** Let agents choose how to investigate, create, plan, collaborate, sequence and verify. They can combine, omit or strengthen optional steps. Preserve explicit instructions, permissions and applicable safeguards.
+- **Check outcomes first.** Prefer evidence from the delivered result or observed behavior over prescribing reasoning or a sequence of tool calls.
+- **Mark the strength of guidance.** Use MUST for obligations, SHOULD for adaptable recommendations and MAY for options. One failure or a workaround for today's model is weak evidence for a permanent rule.
+- **Match safeguards to consequences.** Estimate difficulty separately. Investigating a hard question may be safe. A one-click release can require independent checks, authority and a recovery rehearsal.
+- **Stay neutral.** Common guidance should survive a change of model, provider, host or tool. Resource selection and agent operation belong to the user and their chosen environment.
+- **Minimize machinery.** Solve a demonstrated problem with the smallest useful concept. Wait for working examples before defining new domain structures.
+- **Plan for removal.** State the scope and need for significant rules. Revisit them when capabilities change. Follow [exception and retirement controls](../../standard/3-quality.md#33-lasting-safeguards-and-temporary-measures).
+- **Count the reader's costs.** Keep the default path short. Load specialist advice on demand. Compare context, reasoning effort, waiting, interruptions and rework on equivalent successful tasks.
+- **Automate reliable checks.** Use inexpensive deterministic tests where they can detect actual mistakes. Leave interpretation, creativity and competing values to informed judgment.
 
 ## Start with the user's next action
 

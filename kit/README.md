@@ -17,7 +17,7 @@ The builder reads this directory and produces the [installable repository](https
 
 | Source | Result in the distribution |
 | --- | --- |
-| [router/](router/) and [cards/](cards/) | The main skill and the 7 stage cards it loads on demand |
+| [router/](router/) and [cards/](cards/) | The shared entry point and 7 on-demand software cards, including [delegation](cards/design.md#delegation) for any field |
 | [explicit/](explicit/) | Explicit-only skills (`devnorm-adopt`, `devnorm-verify-design`, `devnorm-health`) |
 | [templates/](templates/) | README and contribution guide with build-specific values, plus the pull request template |
 | [docs/](docs/) | Topic guides copied into `docs/` |

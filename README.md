@@ -4,7 +4,9 @@
 [![TLA+ protocols](https://github.com/samuelj1519/devnorm-source/actions/workflows/protocols.yml/badge.svg)](https://github.com/samuelj1519/devnorm-source/actions/workflows/protocols.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-DevNorm gives coding agents a way to decide when a change needs independent review, protect existing tests and check what actually reached a Git branch. It ships as four skills and the `dn` command-line tool.
+DevNorm helps agents and people plan work, judge risk and check results. Start with the [common principles](standard/README.md#common-principles). Use [delegation](kit/cards/design.md#delegation) only when it helps. Choose any model and work alone or with collaborators.
+
+Software engineering is the first fully supported field. Four skills and the `dn` CLI help protect tests, verify changes and check delivery. A standalone analysis or draft needs no Git or CI setup.
 
 **[Install DevNorm](https://github.com/samuelj1519/devnorm#quick-start)** · [Documentation](docs/README.md) · [Development standard](standard/README.md) · [Contributing](CONTRIBUTING.md)
 

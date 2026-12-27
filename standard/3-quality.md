@@ -20,13 +20,13 @@ Close a low-risk fix after rechecking it. Route rule, architecture and systemic 
 
 ## 3.2 Prevent repeat findings
 
-1. **First finding.** Classify by the violated constraint, such as “a later request must preserve a completed result.” Record class, cause and owner with `dn health finding`. When automation is feasible, consider existing code rules, static checks, then architecture or behavior tests. Register the work.
-2. **Second finding.** Reuse the same `--class` across cycles. Register prevention work with `dn health prevent`. If automation is infeasible, state why and give the manual check and exit conditions in `--manual-step`. Missing registration or unresolved blockers prevent `dn health close` from closing the cycle (`HealthInv`).
-3. **Replay.** Trace the missed detection to the original case. Fix it close to the rule. In isolation, verify rejection for the intended fault and acceptance of a nearby valid case. Link firsthand evidence with `dn health resolve --evidence`. Registering work alone cannot establish recovery.
+1. **First finding.** Record the event, affected target, version, controlled example, owner and violated constraint in the project record. For instance, a later request must preserve a completed result. Consider existing checks before adding new ones. Register the work.
+2. **Second finding.** Reuse the same class across cycles. Register prevention work. If automation is infeasible, document the reason, manual check and exit conditions. Missing registration or unresolved blockers prevent closure.
+3. **Replay.** Reproduce the original case in isolation. Confirm rejection for the intended fault and acceptance of a valid neighbor. Link firsthand evidence before marking the finding resolved.
 
-Use `--event` to distinguish repeated reports of one incident from separate occurrences across cycles. Link target, affected version, controlled sample and original task. Late reports predating a safeguard and cases outside its scope can count independently without showing the safeguard failed. For unknown scope, investigate and add facts to an open cycle under the original event ID. Keep the earlier snapshot intact. An applicable counterexample requires rechecking the measure even when a ticket exists. See `dn health --help`.
+Use stable event IDs to distinguish duplicates from separate occurrences. Keep late reports and unknown scope linked to their original event. Recheck the measure for any applicable counterexample. Preserve earlier snapshots and conclusions.
 
-For each target and measure revision, distinguish registration, implementation, positive and negative verification, and activation. Replay the original counterexample with fresh evidence. Prior approval covers only the prior revision. At closure keep the snapshot, owner and next review point. Verify finding disposition, cycle closure and activation separately. Carry follow-up into a new cycle while preserving the earlier conclusion. Consult the related task's `health` summary or `dn health status`. Pending measures must stay out of unrelated acceptance decisions.
+For each target and measure revision, track registration, implementation, positive and negative verification and activation separately. Prior approval covers only the prior revision. At closure verify findings, remaining duties, cycle status and activation. Keep an owner and review point for open work. Carry it into a new cycle without blocking unrelated decisions. Attach relevant [health reports](../kit/docs/health.md#run-health-checks) to the task. The CLI runs configured checks and drafts feedback. The project maintains findings and closure decisions.
 
 ### Four questions before adding a default tool, gate or script
 

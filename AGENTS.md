@@ -2,6 +2,7 @@
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the current request. The [development standard](standard/README.md) is versioned with the source. Preserve the user's goal, latest decisions, constraints and scope of authorization. Verify important assumptions at the actual entry point.
 
+- When maintaining DevNorm, apply the [design principles](docs/architecture/direction.md). Explain which outcome a rule protects and when it could retire. Keep common guidance small, methods optional and software controls effective. Distinguish MUST, SHOULD and MAY as defined in the [standard](standard/README.md).
 - Use the Bun version in `.bun-version`, TypeScript, Git and `bun.lock`. Do not install tools at runtime. TLC is a separate optional prerequisite.
 - Define the eight core rules in [rules.ts](src/spec/rules.ts). After changing `src/spec/rules.ts`, run `bun run spec:sync` to update generated `devnorm:rule` blocks. Never edit generated `devnorm:rule` blocks by hand. Optional TLA+ protocol checks live under `spec/protocols/` (`bun run spec:protocols`).
 - Before implementing material changes to core workflows, commitments, authority or trust, shared writes or ordering, data integrity, migration, recovery or irreversible effects, record the exact plan, architecture, applicable models, test design and independent [prior review](standard/2-workflow.md#23-design-review-and-modeling).

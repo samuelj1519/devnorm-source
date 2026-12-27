@@ -1,16 +1,16 @@
 # Formal task record
 
-Use the original request to verify small direct changes. For formal work, use the existing issue or copy this form. Fill in applicable fields and link existing evidence. Freeze criteria in the plan before implementation. Keep this record, observations, reviews and receipts separate from the frozen inputs.
+For small direct software changes, verify against the original request. For formal engineering work, use the existing issue or copy this form. Fill in applicable fields and link existing evidence. Freeze criteria in the plan before implementation. Keep this record, observations, reviews and receipts separate from the frozen inputs.
 
-Use `--plan-file plan.md` for one file. For multiple inputs or declared checks, use `--plan-set plan.json`. List all approved inputs. Resolve the manifest and its `files` paths from the repository root. Use the registered inputs for prior review. If frozen inputs change, register again under the same task ID and repeat applicable prior review. Once any target has a receipt, open a linked task and retain prior obligations.
+Register the exact plan in the project record. For multiple inputs or declared checks, list all approved inputs and their digests in a manifest with repository-relative paths. Verify the registered inputs for prior review. If frozen inputs change, register again under the same task ID and repeat applicable prior review. Once any target has a receipt, open a linked task and retain prior obligations.
 
 ## Scope
 
 | Field | Record |
 | --- | --- |
-| Identity | Project `<projectId>`, task `<taskId>`, revision `<routeRevision>` and related task IDs |
+| Identity | Project `<projectId>`, task `<taskId>`, revision `<revision>` and related task IDs |
 | Goal | Original request, effective changes, who is blocked and where, priority outcome, success criteria and behavior to preserve. Separate requested deliverables from hypotheses. |
-| Routing and roles | `dn route` result `direct` or `formal`, human decision maker, author and independent lead reviewer. Identify sessions or people. |
+| Routing and roles | Risk facts, `dn route` result and `prior_review`, human decision maker, author, independent lead reviewer and authorized acceptance owner. Identify people or sessions. Delegation grants no extra authority. |
 | Baseline and authority | Commit SHA, target refs and endpoints, objects in scope, permitted actions and authority, spending, attempt or time limits |
 
 ## Plan and prior review
@@ -45,9 +45,9 @@ For example, when direct resume on another device is promised, compare resuming 
 
 | Record | Include |
 | --- | --- |
-| Independent review | Non-author, `PASS` / `PENDING` / `FAIL`, candidate tree SHA, firsthand replays, gaps and `not_run`, findings and follow-up evidence |
+| Independent review | Fresh non-author session, candidate commit and tree SHAs, baseline, clean copy, firsthand replays, gaps and `not_run`, findings, follow-up evidence and signed verdict (`FAIL` takes precedence over `PENDING`, then `PASS`). |
 | Delivery | Baseline, candidate, combined tree and full check evidence, each target ref, landed commit or grounds for cancellation, receipts, reconciliation time and unconfirmed outcomes |
 | Outcomes | Candidate behavior, activation and evidence, user completion, product benefit or next observation |
 | Handoff | Current goal, latest constraints, applicable approvals, pending operation causes, targets and original IDs, remaining budget, next owner, allowed actions and stop conditions |
 
-After interruption use `dn handoff --task T1 --format md`. A note such as `--note "Original task T1, decision 3"` can point to an approved record. Include only changes and missing information.
+After interruption check the original project record, plan digest, current candidate and remaining authority. For unknown effects, query `dn op status --id <operation-ID>` and the destination read-only. Never resend while uncertain.

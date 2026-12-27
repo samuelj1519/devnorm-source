@@ -467,7 +467,7 @@ export async function buildKit(
         name: "devnorm",
         version,
         description:
-          "Agent skills and the dn CLI for planning, reviewing and verifying software changes.",
+          "Work guidance for agents and people, with software engineering checks in the dn CLI.",
         skills: "./skills",
         license: "MIT",
       },

@@ -1,6 +1,33 @@
-# DevNorm development standard
+# DevNorm work standard
 
-Before you start, identify **who needs to do what, what improvement looks like, where independent expectations come from and what this task may affect**. For a small reversible fix, begin with a failing example. Use this guide to find the sections you need.
+DevNorm helps agents and people judge work by its results. It provides guidance and checks. Users and their chosen tools retain control of models, workers, communication and execution.
+
+## Common principles
+
+- **MUST** honor the user's goal, explicit requirements, authority and applicable safeguards. Check the outcome against independent expectations. Report failures, missing evidence and unknown effects accurately. Preserve decisions and unresolved responsibilities across handoffs. If a write's outcome is uncertain, query the original operation read-only before considering any retry.
+- **SHOULD** choose the simplest effective approach. Match expertise and depth to difficulty, and safeguards to consequences. Increase independent verification, evidence and recovery preparation as stakes rise.
+- **MAY** choose methods, tools, order and collaborators. Combine, skip or strengthen optional phases. A recommendation can adapt to the task. An applicable obligation remains binding even where a chapter uses plain language.
+
+## Optional collaboration
+
+Use the [delegation guidance](../kit/cards/design.md#delegation) when deciding whether to share work. Ask what to deliver, how much understanding it takes, what failure would cost and which judgments must be independent.
+
+| Responsibility | Result |
+| --- | --- |
+| `research` | Evidence, verified facts and an explanation of causes or uncertainties |
+| `decide` | A justified choice or plan grounded in goals and constraints |
+| `execute` | The work product and evidence of its effect |
+| `review` | An independent assessment of the evidence, choices or result |
+
+These are responsibilities. One person or agent may combine them wherever independence permits. Analysis, reasoning, synthesis, planning and communication are shared abilities. A simple task can be completed alone. Independent proposals can help with consequential choices. Different models or providers may widen perspectives but cannot establish independence.
+
+The user may select a **Super-Agent** to own the overall goal, plan, organization, resource choices, major decisions and final acceptance within authority. It may appoint a **Coordinator** to reconcile meanings, consolidate information, manage dependencies and maintain continuity. Neither identity grants extra rights. Acceptance and review are distinct decisions. A qualified reviewer may also accept within delegated authority. An author cannot supply the required independent review, even as Super-Agent. Without the required reviewer, acceptance stays pending.
+
+If collaborators disagree or a handoff fails, preserve original evidence and outstanding duties. Reconcile differences against the goal, facts and authority. Query uncertain effects at the destination by original ID, even without local tools. If no lookup is possible, keep the outcome unknown and do not retry. Reassign only the authorized work still outstanding.
+
+## Software engineering
+
+Apply the following responsibilities, chapters and eight rules to software work, including repository changes, configuration, migration and delivery. For a mixed request, identify actual writes and retain the applicable risks and safeguards of the whole task. Other work can use the common principles alone without adopting Git, CI or a CLI. For example, checking a report's figures requires evidence. Changing the reporting service also requires engineering checks.
 
 [Adopt DevNorm](../templates/adoption.md) · [Record a task](../templates/task.md) · [Document a decision](../templates/architecture-decision.md)
 
@@ -13,7 +40,7 @@ Before you start, identify **who needs to do what, what improvement looks like, 
 | Independent reviewer | A non-author lead reviewer or test specialist | Check critical behavior personally in a fresh session and clean copy. Sign the verdict. |
 | Harness | `dn`, host hooks, CI and formal tools | Enforce deterministic checks, permissions, budgets and readback. Keep original evidence. |
 
-A contributor may coordinate work. Formal tasks require a lead reviewer independent of implementation. Enforce mechanical constraints in the harness.
+Formal work requires a lead reviewer independent of implementation. A contributor may coordinate. Use the harness for mechanical constraints and retain the reviewer’s own evidence.
 
 ## Chapters
 

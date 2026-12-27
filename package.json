@@ -1,6 +1,6 @@
 {
   "name": "devnorm-source",
-  "description": "Development standard, agent skills and CLI for verifiable software changes",
+  "description": "Work and quality standards for agents and people, with software engineering skills and CLI",
   "license": "MIT",
   "repository": "github:samuelj1519/devnorm-source",
   "devnormProjection": 2,
