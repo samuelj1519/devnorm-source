@@ -2,7 +2,7 @@
 id: implement
 rules: [simple-route, test-protection]
 sources: [standard/1-principles.md, standard/2-workflow.md]
-synced: 2.0.1
+synced: 2.1.0
 ---
 # Implement and check
 

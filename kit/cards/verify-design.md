@@ -2,7 +2,7 @@
 id: verify-design
 rules: [prior-design-review]
 sources: [standard/2-workflow.md, standard/3-quality.md]
-synced: 2.0.1
+synced: 2.1.0
 ---
 # Design verification
 

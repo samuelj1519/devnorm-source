@@ -2,7 +2,7 @@
 id: review
 rules: [formal-review-gate, test-protection]
 sources: [standard/2-workflow.md]
-synced: 2.0.1
+synced: 2.1.0
 ---
 # Independent review
 
