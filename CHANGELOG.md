@@ -2,7 +2,7 @@
 
 Changes to the development standard, CLI and skills ship together. Each version has matching tags in [source](https://github.com/samuelj1519/devnorm-source/tags) and [DevNorm](https://github.com/samuelj1519/devnorm/tags).
 
-## [2.2.0] - Unreleased
+## [2.2.0] - 2026-12-28
 
 - Plan software changes around a runnable first outcome through the intended architecture. Keep parallel work focused on that outcome and check earlier behavior as each capability lands.
 - Carry forward outstanding commitments when work resumes. Verify unclear outcomes, track acceptance and release separately when both are due, and keep completed or canceled work closed unless explicitly reopened.
