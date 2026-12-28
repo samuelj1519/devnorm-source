@@ -2,7 +2,7 @@
 id: verify-design
 rules: [prior-design-review]
 sources: [standard/2-workflow.md, standard/3-quality.md]
-synced: 2.1.0
+synced: 2.2.0
 ---
 # Design verification
 
@@ -13,5 +13,6 @@ Before coding, choose the cheapest method that can disprove the critical invaria
 - Ordered protocols — optionally model concurrency, leases, crashes and lost receipts with TLA+ or Quint. Require an **Able-to-fail** mutation. Disable a guard and confirm the invariant breaks.
 - External assumptions — run a read-only spike against the actual interface, version, permissions or locks before committing to a design. Reuse valid evidence. Mark blocked probes `not_run`.
 - Blind spots — have a fresh non-author red-team the assumptions, denial, failure, recovery, common causes and shifted costs without implementation context. Review the exact plan, architecture, models and tests for product fit, evidence, approvals, coverage and independent expectations at each stage.
+- For staged delivery, can a smaller first increment test the same assumptions? Check what must run for real and what observation would expose a shortcut.
 
 Stop when decisive. Model results cannot establish runtime behavior.

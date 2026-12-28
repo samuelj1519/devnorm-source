@@ -45,6 +45,8 @@ Verify the build's origin and `dn capabilities --json --expect "$SKILL/capabilit
 
 On handoff check the original [task record](../templates/task.md), project, scope, revision, plan digest, applicable approvals, remaining budget, working tree and allowed actions. Reconcile the original request with confirmed changes. New constraints apply immediately. Questions and suggestions leave the goal intact. Resolve conflicts or missing evidence at the source before dependent work. Query uncertain external writes by their original **operation ID** and check the actual destination read-only.
 
+A change in priority changes the order of work. Carry each established open obligation into the handoff with its next check. When acceptance and release are both due, track them independently. Do not add conditions to an explicit scope change. Keep completed or canceled work closed unless explicitly reopened. When earlier status is unclear, identify what to verify and continue independent authorized work.
+
 For new work, supply actual risk flags to `dn route --task "<summary>"` and compare the [reference model](../src/spec/rules.ts). Investigate missing facts read-only. Use `--direct` only after confirming eligibility. Load current cards as needed and retain later duties.
 
 For a mixed request, [route each engineering write](../kit/docs/workflow.md#choose-a-route) with its actual effects and the applicable risks and limits of the whole task. A read-only clause can suppress write guidance. If it does, pause and recheck the write separately. A short card list cannot waive a safeguard. A genuinely read-only instruction never authorizes a write.
@@ -60,6 +62,10 @@ Use `--area debug` for a gap between promised and observed behavior, `--regressi
 In the task record, associate repairs with a behavior, hypothesis, attempt ID, candidate digest and outcome. Replays keep the same attempt ID and digest. Resolve conflicts at the source. Environment failures and missing evidence neither increment nor reset the count. Recovery ends the count for that behavior only. Existing escalation duties remain. The author and applicable independent reviewer verify causality and the candidate. Small fixes need no extra ledger.
 
 ## 2.3 Design review and modeling
+
+**Runnable increments.** When planning multiple software deliveries, including a plan alone, teams SHOULD organize work around outcomes a consumer can reproduce. Identify the target architecture and critical constraints. Start with the smallest useful path through the intended interface, or extend an existing working path. Record the input, required components, allowed substitutes, observable result and a counterexample in the existing plan or tests. Keep later increments brief.
+
+One integrator coordinates parallel contributions. Retain earlier working paths as regression checks. Probe deciding external assumptions early. If blocked, state what remains unproven and how to resume. Continue independent work within scope. Distinguish a local demonstration, external verification and release readiness. Compare actual evidence with the original plan and apply the review rules below to changed commitments. An isolated fix needs no roadmap.
 
 **Define the plan and its tests first.** Link the plan and evidence from the issue or [task record](../templates/task.md). See [engineering principles](1-principles.md) for rules, data ownership, complexity and test selection. Update the [architecture decision](../templates/architecture-decision.md) when long-term commitments change.
 

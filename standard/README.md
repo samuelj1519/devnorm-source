@@ -6,7 +6,11 @@ DevNorm helps agents and people judge work by its results. It provides guidance 
 
 - **MUST** honor the user's goal, explicit requirements, authority and applicable safeguards. Check the outcome against independent expectations. Report failures, missing evidence and unknown effects accurately. Preserve decisions and unresolved responsibilities across handoffs. If a write's outcome is uncertain, query the original operation read-only before considering any retry.
 - **SHOULD** choose the simplest effective approach. Match expertise and depth to difficulty, and safeguards to consequences. Increase independent verification, evidence and recovery preparation as stakes rise.
+- **SHOULD** realign with the latest goal when work resumes, stalls or changes direction. Preserve documented open commitments and pending effects. Respect settled decisions. Clarify only genuine gaps.
+- **SHOULD** answer directly in the reader’s language. Explain consequences and uncertainty at the requested depth. Avoid repetition and routine narration.
 - **MAY** choose methods, tools, order and collaborators. Combine, skip or strengthen optional phases. A recommendation can adapt to the task. An applicable obligation remains binding even where a chapter uses plain language.
+
+For open user-facing design choices, follow [design choices](../kit/cards/design.md#design-choices). Explain consequential decisions and alternatives actually considered. Distinguish task feedback from a reusable preference. Confirm the rule, scope and destination before saving it.
 
 ## Optional collaboration
 

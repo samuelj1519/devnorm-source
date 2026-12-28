@@ -89,3 +89,27 @@ test("routing the actual write preserves the risk of a mixed request in the stan
     rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+test("the shared router links to conditional design review in the shipped kit", async () => {
+  const { files } = await buildKit(root, preview);
+  const read = (name: string) =>
+    new TextDecoder().decode(files.get("skills/devnorm/" + name)?.bytes);
+  const common = read("SKILL.md").split("## Software engineering")[0]!;
+  const link = common.match(/(cards\/[\w-]+\.md)#design-choices\b/);
+  expect(link).not.toBeNull();
+  const section = read(link![1]!)
+    .split("## Design choices\n")[1]
+    ?.split("\n## ")[0];
+  expect(common).toMatch(/open presentation choices.*preference feedback/i);
+  expect(common).toMatch(/skip prescribed edits and routine replies/i);
+  expect(section).toMatch(
+    /consequential decisions.*alternatives actually considered/i,
+  );
+  expect(section).toMatch(/never invent alternatives/i);
+  expect(section).toMatch(/one-off feedback local/i);
+  expect(section).toMatch(/propose reusable preferences for confirmation/i);
+  expect(section).toMatch(
+    /confirm the rule, scope and .*destination before saving/i,
+  );
+  expect(common).not.toContain("每项决策时还考虑过的其他方案");
+});
