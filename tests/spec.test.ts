@@ -114,6 +114,7 @@ describe("TypeScript reference spec & checkStandard", () => {
       for (const f of [
         ".bun-version",
         "bun.lock",
+        "evals/work-scope.md",
         "README.md",
         "EXAMPLES.md",
         "AGENTS.md",

@@ -52,7 +52,9 @@ A successful command can leave the actual outcome unknown. Read the result from 
 
 ## Revisit the need for each rule
 
-Ask what specific outcome would worsen if a rule or instruction disappeared. When models, tools or host behavior change, compare the current approach, a simpler variant and the proposed change. Replay the original failure and use unfamiliar work to test generalization. Keep permissions, expected results and checks comparable. Count failed attempts and recovery time.
+Start with a decision the user had to correct. What did the agent know then? Would shortening or removing an instruction help? Another model can expose a trade-off, but agreement alone tells us little about behavior.
+
+Weigh the intended benefit against its cost. A question can uncover a constraint early or interrupt someone who already decided. Use the [evaluation standard](../../standard/3-quality.md#34-evaluate-changes-to-the-standard) to choose between existing evidence, a [single decision replay](../../evals/work-scope.md) and a broader comparison. Stop when more evidence is unlikely to change the decision. Watch for interruptions and rework in ordinary use.
 
 For example, a host that reliably restores active decisions might let maintainers remove repeated handoff text. Try an explicit change of direction, a question without a change, a new restriction and an unresolved operation. If any responsibility disappears, restore the earlier guidance and investigate where the handoff failed.
 

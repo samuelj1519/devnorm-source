@@ -2,7 +2,7 @@
 id: debug
 rules: [simple-route, test-protection]
 sources: [standard/1-principles.md, standard/2-workflow.md]
-synced: 2.2.0
+synced: 2.3.0
 ---
 # Debug & root cause
 

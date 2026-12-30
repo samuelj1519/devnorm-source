@@ -2,7 +2,7 @@
 id: incident
 rules: [production-recovery, bounded-dispatch]
 sources: [standard/2-workflow.md]
-synced: 2.2.0
+synced: 2.3.0
 ---
 # Recover unknown writes
 
